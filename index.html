@@ -663,7 +663,7 @@
   function readToken() { try { return sessionStorage.getItem('mess_token') || ''; } catch (e) { return ''; } }
 
   // GitHub Pages par chalane ke liye yahan Apps Script ka /exec link likhein (Apps Script ke andar khali chhod dein).
-  const API_URL = 'https://script.google.com/macros/s/AKfycby92iYwq3H9KxtUIVYQjv9y3URAwwpp6FSOp4wqsyjowqElng1vywnWHTk0N708b8Bz/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwJHNAdQWMH9HpEIHQWlKzLJz3GYcH9JqFluTDaEbb7dCbgUWjZy8L_7zsSzvh7Rj5v/exec';
   function api(fn, ...args) {
     if (window.google && google.script && google.script.run) {
       return new Promise((resolve, reject) => {
