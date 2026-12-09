@@ -52,6 +52,9 @@
     .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .page-head h2 { margin: 0; font-size: 22px; }
     .page-head p { margin: 2px 0 0; color: var(--muted); }
+    .site-foot { max-width: 1000px; margin: 40px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line, #e3e8ef); text-align: center; font-size: 12.5px; color: #64748b; line-height: 1.7; }
+    .site-foot a { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
+    .site-foot b { color: #334155; font-weight: 600; }
     .page { display: none; max-width: 1000px; }
     .page.active { display: block; }
 
@@ -247,6 +250,10 @@
       <label>PIN dobara likhein</label>
       <input id="adminPin2" type="password" inputmode="numeric">
       <button class="btn block" onclick="run(this, doCreateAdmin)">Admin Account Banayein</button>
+    </div>
+    <div class="site-foot" style="margin-top:22px;max-width:none">
+      <div>Page prepared by <b>soomar-kdt</b></div>
+      <div>Any query? <b>Contact us:</b> <a href="mailto:soomar@ymail.com?subject=Mess%20Management%20Query">soomar@ymail.com</a></div>
     </div>
   </div>
 </div>
@@ -602,6 +609,10 @@
         <div class="card"><h3>Tamam Users</h3><div id="userList"></div></div>
       </div>
     </section>
+    <footer class="site-foot">
+      <div>Page prepared by <b>soomar-kdt</b></div>
+      <div>Any query? <b>Contact us:</b> <a href="mailto:soomar@ymail.com?subject=Mess%20Management%20Query">soomar@ymail.com</a></div>
+    </footer>
   </main>
 </div>
 
@@ -1560,6 +1571,7 @@
           <td class="act">
             <button class="btn ghost sm" data-act="pin" data-name="${esc(u.name)}">PIN Reset</button>
             ${u.name === state.name ? '' : `<button class="btn ${u.active ? 'danger' : ''} sm" data-act="toggle" data-name="${esc(u.name)}" data-active="${u.active ? 1 : 0}">${u.active ? 'Band Karein' : 'Chalu Karein'}</button>`}
+            ${u.name === state.name || u.role === 'Admin' ? '' : `<button class="btn danger sm" data-act="deluser" data-name="${esc(u.name)}">Delete</button>`}
           </td></tr>`;
       });
       el.innerHTML = h + '</tbody></table></div>';
@@ -1580,6 +1592,11 @@
         navigate('dashboard');
       } else if (b.dataset.act === 'phone') {
         toast(await authApi('updateMemberPhone', { memberId: b.dataset.id, phone: $('ph-' + b.dataset.id).value }));
+      } else if (b.dataset.act === 'deluser') {
+        const ok = await modal({ title: name + ' ko delete karein?', text: 'Is user ka account aur uska poora data (members, entries, bills, claims) hamesha ke liye hat jayega. Ye wapis nahi ho sakta.', okLabel: 'Haan, Delete', danger: true });
+        if (!ok) return;
+        toast(await authApi('deleteUser', { name: name }));
+        loadUsersPage(); loadOverview();
       } else if (b.dataset.act === 'toggle') {
         const makeActive = b.dataset.active !== '1';
         toast(await authApi('setUserActive', { name: name, active: makeActive }));
