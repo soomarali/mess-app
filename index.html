@@ -468,7 +468,7 @@
           <div id="memDesigRow" class="hidden"><label>Designation (claim voucher mein naam ke sath likha jayega)</label><input type="text" id="memDesig" placeholder="e.g. Engineer" maxlength="40">
             <div class="muted" style="margin-top:4px">Temporary guest ki attendance lagte hi uska company guest claim ban jata he. Un ka bill nahi banta aur per day rate sirf permanent members ka hota he.</div></div>
           <label>Phone Number (SMS ke liye, optional)</label><input type="tel" id="memPhone" placeholder="03001234567">
-          <label>Employee / Register No. (claim voucher mein khud aayega, optional)</label><input type="text" id="memEmp" placeholder="e.g. 2950" maxlength="20">
+          <label id="memEmpLbl">Employee / Register No. (claim voucher mein khud aayega, optional)</label><input type="text" id="memEmp" placeholder="e.g. 2950" maxlength="20">
           <button class="btn block" onclick="run(this, saveMember)">Member Add Karein</button>
         </div>
       </div>
@@ -1548,7 +1548,7 @@
       perm.forEach(m => {
         const s = saved.rows[m.id] || { present: 1, comp: 0 };
         h += `<tr class="att-row" data-id="${esc(m.id)}" data-name="${encodeURIComponent(m.name)}">
-          <td><b>${esc(m.name)}</b> <span class="muted">(${esc(m.id)})</span></td>
+          <td><b>${esc(m.name)}</b> ${m.empNo ? '<span class="muted">(' + esc(m.empNo) + ')</span>' : ''}</td>
           <td><select class="att-present"><option value="1" ${s.present === 1 ? 'selected' : ''}>Present (1)</option><option value="0" ${s.present === 0 ? 'selected' : ''}>Absent (0)</option></select></td>
           <td><select class="att-comp"><option value="0" ${s.comp === 0 ? 'selected' : ''}>No (0)</option><option value="1" ${s.comp === 1 ? 'selected' : ''}>Yes - Minus (1)</option></select></td></tr>`;
       });
@@ -1692,7 +1692,7 @@
       const sel = $('advMemberSelect'); sel.innerHTML = '';
       members.filter(m => m.type !== 'Temporary').forEach(m => {
         const o = document.createElement('option');
-        o.value = m.id; o.text = `${m.name} (${m.id}) - Balance: Rs. ${m.advance}`;
+        o.value = m.id; o.text = `${m.name}${m.empNo ? ' (' + m.empNo + ')' : ''} - Balance: Rs. ${m.advance}`;
         sel.appendChild(o);
       });
       if (!members.length) {
@@ -1700,7 +1700,7 @@
       } else {
         let lh = '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Type</th><th class="num">Balance</th><th>Phone</th><th>Emp / Reg No.</th><th>Designation</th><th></th></tr></thead><tbody>';
         members.forEach(m => {
-          lh += `<tr><td><b>${esc(m.name)}</b><div class="muted">${esc(m.id)}</div></td>
+          lh += `<tr><td><b>${esc(m.name)}</b>${m.empNo ? '<div class="muted">' + (m.type === 'Temporary' ? 'Guest No. ' : 'Emp ') + esc(m.empNo) + '</div>' : ''}</td>
             <td>${m.type === 'Permanent' ? 'Permanent' : m.type === 'Temporary' ? '<span class="badge warn">Temporary Guest</span>' : 'Lunch Only'}</td>
             <td class="num">${m.type === 'Temporary' ? '<span class="muted">&mdash;</span>' : 'Rs. ' + fmt(m.advance)}</td>
             <td><input type="tel" id="ph-${esc(m.id)}" value="${esc(m.phone)}" placeholder="03001234567" style="min-width:150px"></td>
@@ -1728,6 +1728,7 @@
     const t = $('memType').value === 'Temporary';
     $('memAdvRow').classList.toggle('hidden', t);
     $('memDesigRow').classList.toggle('hidden', !t);
+    $('memEmpLbl').textContent = t ? 'Guest ka number (sirf app mein nazar aaega, claim voucher mein print nahi hoga, optional)' : 'Employee / Register No. (claim voucher mein khud aayega, optional)';
   }
 
   async function saveMember() {
