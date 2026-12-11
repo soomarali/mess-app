@@ -5,6 +5,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap">
   <meta charset="utf-8">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f2a2e">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mess Management">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     :root {
@@ -32,19 +39,35 @@
 
     /* ---------- Shell ---------- */
     #appView { display: flex; min-height: 100vh; }
-    .sidebar { width: 236px; background: var(--nav); color: var(--nav-ink); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; flex: none; }
-    .side-brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px; color: #fff; font-weight: 700; font-size: 15px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .sidebar { width: 248px; color: #e8ecff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; flex: none; overflow: hidden;
+      background: linear-gradient(185deg, #1a1052 0%, #14407a 42%, #0b7a75 100%); }
+    .sidebar::before { content: ""; position: absolute; inset: -40% -60% auto auto; width: 320px; height: 320px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(244,114,182,.38), transparent 65%); pointer-events: none; animation: glowMove 12s ease-in-out infinite alternate; }
+    .sidebar::after { content: ""; position: absolute; inset: auto auto -30% -40%; width: 300px; height: 300px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(52,211,153,.30), transparent 65%); pointer-events: none; animation: glowMove 15s ease-in-out infinite alternate-reverse; }
+    @keyframes glowMove { from { transform: translate(0,0) scale(1); } to { transform: translate(-40px,50px) scale(1.25); } }
+    .sidebar > * { position: relative; z-index: 1; }
+    .side-brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px; color: #fff; font-weight: 800; font-size: 15px; letter-spacing: .2px;
+      border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, #f472b6, #fbbf24, #34d399, #60a5fa) 1; }
     .side-brand .brand-mark { margin: 0; width: 34px; height: 34px; border-radius: 9px; }
     .side-brand .brand-mark svg { width: 18px; height: 18px; }
-    .side-brand small { display: block; font-weight: 400; color: #94a3a0; font-size: 11px; }
-    nav { padding: 10px; flex: 1; overflow-y: auto; }
-    .nav-btn { width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px 12px; margin-bottom: 2px; background: transparent; color: var(--nav-ink); border: 0; border-radius: 8px; font-size: 14px; cursor: pointer; text-align: left; }
-    .nav-btn:hover { background: rgba(255,255,255,.07); color: #fff; }
-    .nav-btn.active { background: var(--brand); color: #fff; font-weight: 600; }
-    .side-user { padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; gap: 10px; }
+    .side-brand small { display: block; font-weight: 500; color: #c7d2fe; font-size: 11px; }
+    nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
+    nav::-webkit-scrollbar { width: 0; }
+    .nav-btn { --c1: #60a5fa; --c2: #818cf8; width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-bottom: 5px; background: transparent; color: #e0e7ff;
+      border: 1px solid transparent; border-radius: 14px; font-size: 14px; cursor: pointer; text-align: left; transition: transform .18s ease, background .18s ease, border-color .18s ease; }
+    .nav-btn .chip { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff;
+      background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--c2) 70%, transparent); transition: transform .2s ease; }
+    .nav-btn .chip svg.ic { width: 17px; height: 17px; stroke-width: 2.2; }
+    .nav-btn:hover { background: rgba(255,255,255,.10); color: #fff; transform: translateX(4px); }
+    .nav-btn:hover .chip { transform: rotate(-8deg) scale(1.08); }
+    .nav-btn.active { color: #fff; font-weight: 700; border-color: rgba(255,255,255,.28);
+      background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 45%, transparent), rgba(255,255,255,.07)); box-shadow: 0 6px 18px -8px var(--c2); }
+    .nav-btn.active .chip { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(255,255,255,.25), 0 6px 16px -2px var(--c2); }
+    .side-user { padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.14); background: rgba(10,10,50,.25); display: flex; align-items: center; gap: 10px; }
     .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
     .side-user .who { flex: 1; min-width: 0; color: #fff; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .side-user .who small { display: block; color: #94a3a0; font-weight: 400; font-size: 11px; }
+    .side-user .who small { display: block; color: #c7d2fe; font-weight: 400; font-size: 11px; }
     .icon-btn { background: transparent; border: 0; color: var(--nav-ink); cursor: pointer; padding: 6px; border-radius: 6px; }
     .icon-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
 
@@ -55,6 +78,13 @@
     .site-foot { max-width: 1000px; margin: 40px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line, #e3e8ef); text-align: center; font-size: 12.5px; color: #64748b; line-height: 1.7; }
     .site-foot a { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
     .site-foot b { color: #334155; font-weight: 600; }
+    #sharedBar { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; font-size: 13px; background: var(--brand-soft); color: var(--brand-dark); }
+    #syncBar { margin-bottom: 14px; display: grid; gap: 8px; }
+    #syncBar .sb { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; font-size: 13px; }
+    #partnerBody .sb { margin-bottom: 10px; }
+    #syncBar .warn, #partnerBody .warn { background: var(--warn-soft); color: var(--warn); }
+    #syncBar .info, #partnerBody .info { background: var(--brand-soft); color: var(--brand-dark); }
+    #syncBar .bad { background: var(--danger-soft); color: var(--danger); }
     .page { display: none; max-width: 1000px; }
     .page.active { display: block; }
 
@@ -123,7 +153,7 @@
     /* ---------- Admin data switch / read-only ---------- */
     .side-view { padding: 10px 12px; border-top: 1px solid rgba(255,255,255,.08); }
     .side-view label { color: #94a3a0; font-size: 11px; font-weight: 600; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .04em; }
-    .side-view select { padding: 8px 10px; font-size: 13px; background: #16393e; color: #fff; border: 1px solid rgba(255,255,255,.18); }
+    .side-view select { padding: 8px 10px; font-size: 13px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
     .ro-banner { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 11px 14px; border-radius: 10px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 13px; max-width: 1000px; }
     body.ro #appView .btn.block, body.ro #appView .btn-write, body.ro #appView .quick { display: none !important; }
 
@@ -144,7 +174,10 @@
       .side-user { border-top: 0; padding: 8px 12px; }
       .side-user .who { display: none; }
       nav { order: 3; width: 100%; display: flex; overflow-x: auto; padding: 4px 8px 8px; flex: none; }
-      .nav-btn { width: auto; white-space: nowrap; margin: 0 4px 0 0; padding: 8px 12px; }
+      .nav-btn { width: auto; white-space: nowrap; margin: 0 6px 0 0; padding: 6px 12px 6px 7px; border-radius: 999px; background: rgba(255,255,255,.08); }
+      .nav-btn .chip { width: 26px; height: 26px; border-radius: 50%; }
+      .nav-btn:hover { transform: none; }
+      .sidebar::before, .sidebar::after { display: none; }
       main { padding: 16px 14px 50px; }
       .side-view { order: 2; width: 100%; border-top: 0; padding: 0 12px 8px; }
     }
@@ -278,6 +311,8 @@
   </aside>
 
   <main>
+    <div id="syncBar" class="hidden"></div>
+    <div id="sharedBar" class="hidden"></div>
     <div id="roBanner" class="ro-banner hidden"></div>
     <!-- DASHBOARD -->
     <section id="page-dashboard" class="page">
@@ -313,7 +348,7 @@
 
     <!-- ATTENDANCE -->
     <section id="page-attendance" class="page">
-      <div class="page-head"><div><h2>Attendance</h2><p>Permanent members ki hazri aur company paid din</p></div></div>
+      <div class="page-head"><div><h2>Attendance</h2><p>Members ki hazri, company paid din aur temporary guests</p></div></div>
       <div class="card">
         <label>Attendance Date</label>
         <input type="date" id="attDate" onchange="loadAttendance()">
@@ -424,17 +459,21 @@
           <h3>Naya Member Shamil Karein</h3>
           <label>Member Name</label><input type="text" id="memName" placeholder="e.g. Muhammad Ali">
           <label>Member Type</label>
-          <select id="memType">
+          <select id="memType" onchange="memTypeChanged()">
             <option value="Permanent">Permanent (Monthly Divide + Advance)</option>
+            <option value="Temporary">Temporary Guest (Company Claim, har din Rs. rate)</option>
             <option value="Lunch_Only">Sirf Lunch Member (Fixed Rate)</option>
           </select>
-          <label>Shuruati Advance (Rs.)</label><input type="number" id="memAdvance" value="0" inputmode="decimal">
+          <div id="memAdvRow"><label>Shuruati Advance (Rs.)</label><input type="number" id="memAdvance" value="0" inputmode="decimal"></div>
+          <div id="memDesigRow" class="hidden"><label>Designation (claim voucher mein naam ke sath likha jayega)</label><input type="text" id="memDesig" placeholder="e.g. Engineer" maxlength="40">
+            <div class="muted" style="margin-top:4px">Temporary guest ki attendance lagte hi uska company guest claim ban jata he. Un ka bill nahi banta aur per day rate sirf permanent members ka hota he.</div></div>
           <label>Phone Number (SMS ke liye, optional)</label><input type="tel" id="memPhone" placeholder="03001234567">
+          <label>Employee / Register No. (claim voucher mein khud aayega, optional)</label><input type="text" id="memEmp" placeholder="e.g. 2950" maxlength="20">
           <button class="btn block" onclick="run(this, saveMember)">Member Add Karein</button>
         </div>
       </div>
       <div class="card">
-        <h3>Members ki List aur Phone Numbers (SMS ke liye)</h3>
+        <h3>Members ki List, Phone aur Emp / Reg No.</h3>
         <div id="memList"></div>
       </div>
       <div class="card"><h3>Aap ki aakhri advance entries</h3><div id="miniAdvance"></div></div>
@@ -472,7 +511,7 @@
 
     <!-- ENTRIES -->
     <section id="page-entries" class="page">
-      <div class="page-head"><div><h2>Recent Entries</h2><p>Ye sirf aap ke apne data ki entries hain. Delete sirf aap kar sakte hain.</p></div></div>
+      <div class="page-head"><div><h2>Recent Entries</h2><p>Ye aap ke mess ki entries hain. Shared mess mein dono secretary delete kar sakte hain, aur &quot;Entry by&quot; mein likha hota he kis ne ki.</p></div></div>
       <div class="card">
         <div class="row">
           <div><label>Qism</label>
@@ -504,7 +543,7 @@
         <p class="muted" style="margin:0 0 10px">Guest / Lunch page par jo company guest ki date aur hazri likhi he, usi se voucher khud ban jata he. Naam aur date ka muddat chunein.</p>
         <div class="row">
           <div><label>Claim kis ke naam se (MR.)</label><input type="text" id="clClaimant" list="clClaimants" placeholder="Member ya apna naam"><datalist id="clClaimants"></datalist></div>
-          <div><label>EMP / REG No.</label><input type="text" id="clEmp" placeholder="e.g. 2950"></div>
+          <div><label>EMP / REG No. (naam se khud aata he)</label><input type="text" id="clEmp" placeholder="e.g. 2950"></div>
         </div>
         <div class="row">
           <div><label>Se (shuru ki date)</label><input type="date" id="clFrom"></div>
@@ -579,6 +618,11 @@
         </div>
         <button class="btn block" onclick="run(this, changePin)">PIN Badlein</button>
       </div>
+      <div class="card" id="partnerCard">
+        <h3>Dusra Mess Secretary (Partner)</h3>
+        <p class="muted" style="margin:0 0 10px">Agar mess do secretary milkar chalate hain to yahan dusre secretary ko request bhejein. Wo apne account mein Accept karein to dono ki entries aur attendance aik hi hisab mein chalengi, aur har entry par likha hoga ke kis ne ki.</p>
+        <div id="partnerBody"><div class="empty">Load ho raha he...</div></div>
+      </div>
       <div class="admin-only hidden">
         <div class="card" id="reqCard">
           <h3>Signup Requests (approval ke liye)</h3>
@@ -635,22 +679,22 @@
   const icon = n => `<svg class="ic" viewBox="0 0 24 24">${ICONS[n]}</svg>`;
 
   const PAGES = [
-    { id: 'dashboard',  label: 'Dashboard',       ic: 'home',   load: () => loadDashboard() },
-    { id: 'expense',    label: 'Daily Kharcha',   ic: 'cart',   load: () => loadMini('expense', 'miniExpense') },
-    { id: 'attendance', label: 'Attendance',      ic: 'check',  load: () => loadAttendance() },
-    { id: 'guest',      label: 'Guest / Lunch',   ic: 'coffee', load: () => { loadMini('guest', 'miniGuest'); loadRates(); } },
-    { id: 'claim',      label: 'Company Claim',   ic: 'briefcase', load: () => loadClaimPage() },
-    { id: 'cash',       label: 'Cash',            ic: 'wallet', load: () => loadCashPage() },
-    { id: 'items',      label: 'Sabzi / Fruit',   ic: 'package', load: () => loadItemsPage() },
-    { id: 'members',    label: 'Members',         ic: 'users',  load: () => loadMembersPage() },
-    { id: 'bill',       label: 'Monthly Bill',    ic: 'file',   load: () => {} },
-    { id: 'entries',    label: 'Recent Entries',  ic: 'list',   load: () => loadEntries() },
-    { id: 'users',      label: 'Account',         ic: 'shield', load: () => loadUsersPage() }
+    { id: 'dashboard',  label: 'Dashboard',       c: ['#a78bfa', '#ec4899'], ic: 'home',   load: () => loadDashboard() },
+    { id: 'expense',    label: 'Daily Kharcha',   c: ['#fb923c', '#ef4444'], ic: 'cart',   load: () => loadMini('expense', 'miniExpense') },
+    { id: 'attendance', label: 'Attendance',      c: ['#34d399', '#059669'], ic: 'check',  load: () => loadAttendance() },
+    { id: 'guest',      label: 'Guest / Lunch',   c: ['#fbbf24', '#f97316'], ic: 'coffee', load: () => { loadMini('guest', 'miniGuest'); loadRates(); } },
+    { id: 'claim',      label: 'Company Claim',   c: ['#38bdf8', '#2563eb'], ic: 'briefcase', load: () => loadClaimPage() },
+    { id: 'cash',       label: 'Cash',            c: ['#4ade80', '#0d9488'], ic: 'wallet', load: () => loadCashPage() },
+    { id: 'items',      label: 'Sabzi / Fruit',   c: ['#a3e635', '#16a34a'], ic: 'package', load: () => loadItemsPage() },
+    { id: 'members',    label: 'Members',         c: ['#c084fc', '#7c3aed'], ic: 'users',  load: () => loadMembersPage() },
+    { id: 'bill',       label: 'Monthly Bill',    c: ['#22d3ee', '#0ea5e9'], ic: 'file',   load: () => {} },
+    { id: 'entries',    label: 'Recent Entries',  c: ['#fb7185', '#e11d48'], ic: 'list',   load: () => loadEntries() },
+    { id: 'users',      label: 'Account',         c: ['#818cf8', '#4f46e5'], ic: 'shield', load: () => loadUsersPage() }
   ];
 
   /* ============ Helpers ============ */
   const $ = id => document.getElementById(id);
-  const state = { token: null, name: '', role: '', ws: '', readOnly: false, page: 'dashboard', logo: '' };
+  const state = { token: null, name: '', role: '', ws: '', shared: null, readOnly: false, page: 'dashboard', logo: '' };
   let currentBillReport = null;
 
   function localToday() {
@@ -670,31 +714,117 @@
     setTimeout(() => t.remove(), kind === 'err' ? 7000 : 4500);
   }
 
-  function saveToken(t) { try { sessionStorage.setItem('mess_token', t || ''); } catch (e) {} }
-  function readToken() { try { return sessionStorage.getItem('mess_token') || ''; } catch (e) { return ''; } }
-
-  // GitHub Pages par chalane ke liye yahan Apps Script ka /exec link likhein (Apps Script ke andar khali chhod dein).
+  // GitHub par chalane ke liye yahan Apps Script ka /exec link likhein (Apps Script ke andar khali chhod dein).
   const API_URL = 'https://script.google.com/macros/s/AKfycbwJHNAdQWMH9HpEIHQWlKzLJz3GYcH9JqFluTDaEbb7dCbgUWjZy8L_7zsSzvh7Rj5v/exec';
-  function api(fn, ...args) {
-    if (window.google && google.script && google.script.run) {
+  const IN_GAS = !!(window.google && google.script && google.script.run);
+  const OFFLINE_OK = !IN_GAS && !!API_URL;   // offline save sirf GitHub wale version mein
+
+  // GitHub (PWA) mein login yaad rehta he, Apps Script mein sirf tab tak
+  function store_() { return OFFLINE_OK ? localStorage : sessionStorage; }
+  function saveToken(t) { try { store_().setItem('mess_token', t || ''); } catch (e) {} }
+  function readToken() { try { return store_().getItem('mess_token') || ''; } catch (e) { return ''; } }
+  function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+  const NET_MSG = 'Server se rabta nahi ho saka. Internet check karein.';
+  function netError() { const e = new Error(NET_MSG); e.net = true; return e; }
+
+  function apiRaw(fn, args, rid) {
+    if (IN_GAS) {
       return new Promise((resolve, reject) => {
         google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
       });
     }
     if (!API_URL) return Promise.reject(new Error('API_URL set nahi he. Index.html mein apna Apps Script /exec link likhein.'));
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 30000) : null;
     return fetch(API_URL, {
-      method: 'POST', redirect: 'follow',
+      method: 'POST', redirect: 'follow', signal: ctl ? ctl.signal : undefined,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ fn: fn, args: args })
-    }).then(r => r.json(), () => { throw new Error('Server se rabta nahi ho saka. Internet check karein.'); })
-      .then(j => { if (!j.ok) throw new Error(j.error || 'Server ne ghalti batayi.'); return j.data; });
+      body: JSON.stringify({ fn: fn, args: args, rid: rid || undefined })
+    }).then(r => r.json(), () => { throw netError(); })
+      .then(j => { if (!j.ok) throw new Error(j.error || 'Server ne ghalti batayi.'); return j.data; })
+      .finally(() => { if (timer) clearTimeout(timer); });
   }
+  function api(fn, ...args) { return apiRaw(fn, args, null); }
+
+  /* ---- Offline: entries ki queue aur purane data ka cache ---- */
+  const QUEUE_FNS = ['addExpense', 'addAdditionalAdvance', 'addGuestOrLunch', 'addItemPurchase', 'addItemConsumption', 'addCash', 'saveBulkAttendance', 'addMember'];
+  const CACHE_FNS = ['getDashboard', 'getMembersList', 'listEntries', 'getSettings', 'getAttendanceForDate', 'getItems', 'getItemSummary', 'getGuestClaim', 'getCashSummary', 'listUsers'];
+  const QLABEL = { addExpense: 'Kharcha', addAdditionalAdvance: 'Advance', addGuestOrLunch: 'Guest/Lunch', addItemPurchase: 'Sabzi/Fruit khareed', addItemConsumption: 'Sabzi/Fruit istemal', addCash: 'Cash', saveBulkAttendance: 'Attendance', addMember: 'Member' };
+  const qRead = () => lsGet('mess_queue', []);
+  const qWrite = q => lsSet('mess_queue', q);
+  const newRid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const cKey = (fn, args) => 'mc|' + (state.name || '') + '|' + (state.ws || '') + '|' + fn + '|' + JSON.stringify(args);
+  function cachePut(fn, args, res) { lsSet(cKey(fn, args), res); }
+  function cacheGet(fn, args) { return lsGet(cKey(fn, args), undefined); }
+  function mineQueue() { return qRead().filter(x => x.user === state.name); }
+
+  function renderSync() {
+    const el = document.getElementById('syncBar'); if (!el) return;
+    if (!OFFLINE_OK || !state.name) { el.classList.add('hidden'); return; }
+    const q = mineQueue(), failed = q.filter(x => x.err), waiting = q.filter(x => !x.err);
+    const off = navigator.onLine === false;
+    let h = '';
+    if (off) h += '<div class="sb warn"><b>Offline:</b> internet nahi he. Nayi entries phone mein save hongi aur internet aane par khud Sheet mein chali jayengi.</div>';
+    if (state.stale) h += '<div class="sb warn">Ye purana (aakhri baar online dekha hua) data he.</div>';
+    if (waiting.length) h += `<div class="sb info"><span><b>${waiting.length}</b> entries sync ka intezar kar rahi hain.</span><button class="btn sm" onclick="flushQueue(true)">Abhi Sync Karein</button></div>`;
+    failed.forEach(x => {
+      h += `<div class="sb bad"><span><b>${esc(x.label || x.fn)}</b> sync nahi ho saki: ${esc(x.err)}</span><button class="btn ghost sm" onclick="dropQueued('${x.id}')">Hata dein</button></div>`;
+    });
+    el.innerHTML = h; el.classList.toggle('hidden', !h);
+  }
+  function dropQueued(id) { qWrite(qRead().filter(x => x.id !== id)); renderSync(); }
+
+  let flushing = false;
+  async function flushQueue(manual) {
+    if (!OFFLINE_OK || flushing || !state.token || !state.name) return;
+    const todo = mineQueue().filter(x => !x.err);
+    if (!todo.length) { renderSync(); return; }
+    flushing = true; let done = 0;
+    try {
+      for (const it of todo) {
+        try {
+          await apiRaw(it.fn, [state.token].concat(it.args), it.rid);
+          qWrite(qRead().filter(x => x.id !== it.id)); done++;
+        } catch (e) {
+          if (e.net) { if (manual) toast('Abhi internet nahi he.', 'err'); break; }
+          if (/Session khatam|Login zaroori/.test(cleanErr(e))) { toast('Dobara login karein, phir entries sync ho jayengi.', 'err'); showLogin(); break; }
+          const q = qRead(); const x = q.find(z => z.id === it.id); if (x) { x.err = cleanErr(e); qWrite(q); }
+        }
+      }
+    } finally { flushing = false; }
+    if (done) { toast(done + ' entries Sheet mein sync ho gayin.'); try { refreshCurrent(); } catch (e) {} }
+    renderSync();
+  }
+
   function authApi(fn, ...args) {
-    return api(fn, state.token, ...args).catch(e => {
+    const canQueue = OFFLINE_OK && QUEUE_FNS.indexOf(fn) !== -1 && !state.readOnly;
+    const rid = canQueue ? newRid() : null;
+    return apiRaw(fn, [state.token].concat(args), rid).then(res => {
+      if (OFFLINE_OK && CACHE_FNS.indexOf(fn) !== -1) { cachePut(fn, args, res); if (state.stale) { state.stale = false; renderSync(); } }
+      return res;
+    }).catch(e => {
+      if (e.net && OFFLINE_OK) {
+        if (canQueue) {
+          const q = qRead();
+          q.push({ id: rid, rid: rid, user: state.name, fn: fn, args: args, at: Date.now(), label: QLABEL[fn] || fn });
+          if (!qWrite(q)) throw new Error('Phone mein jagah nahi, entry save nahi hui.');
+          renderSync();
+          return 'Internet nahi he. Entry phone mein save ho gayi, internet aane par khud Sheet mein chali jayegi.';
+        }
+        if (CACHE_FNS.indexOf(fn) !== -1) {
+          const c = cacheGet(fn, args);
+          if (c !== undefined) { state.stale = true; renderSync(); return c; }
+        }
+      }
       if (/Session khatam|Login zaroori/.test(cleanErr(e))) { showLogin(); }
       throw e;
     });
   }
+  window.addEventListener('online', () => { renderSync(); flushQueue(false); });
+  window.addEventListener('offline', renderSync);
+  setInterval(() => { if (navigator.onLine !== false) flushQueue(false); }, 60000);
 
   async function run(btn, fn) {
     if (btn) btn.disabled = true;
@@ -702,12 +832,12 @@
     finally { if (btn) btn.disabled = false; }
   }
 
-  function modal({ title, text, input, okLabel, danger }) {
+  function modal({ title, text, input, okLabel, danger, value }) {
     return new Promise(resolve => {
       $('mTitle').textContent = title;
       $('mText').textContent = text || '';
       const inp = $('mInput');
-      if (input) { inp.classList.remove('hidden'); inp.type = input; inp.value = ''; setTimeout(() => inp.focus(), 50); }
+      if (input) { inp.classList.remove('hidden'); inp.type = input; inp.value = value || ''; setTimeout(() => inp.focus(), 50); }
       else inp.classList.add('hidden');
       const ok = $('mOk'); ok.textContent = okLabel || 'OK';
       ok.className = 'btn' + (danger ? ' danger' : '');
@@ -721,6 +851,7 @@
   /* ============ Login / Session ============ */
   function showLogin() {
     state.token = null; saveToken('');
+    state.name = ''; state.stale = false; state.shared = null; renderSync(); renderShared();
     document.body.classList.remove('ro');
     $('appView').classList.add('hidden');
     $('loginView').classList.remove('hidden');
@@ -729,17 +860,26 @@
 
   async function startApp(session) {
     state.name = session.name; state.role = session.role;
-    state.ws = session.ws || session.name; state.readOnly = !!session.readOnly;
+    state.ws = session.ws || session.name; state.readOnly = !!session.readOnly; state.shared = session.shared || null;
     $('loginView').classList.add('hidden');
     $('appView').classList.remove('hidden');
     $('avatar').textContent = state.name.trim().charAt(0).toUpperCase();
     $('whoName').textContent = state.name;
     $('whoRole').textContent = state.role === 'Admin' ? 'Admin' : 'User';
     document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', state.role !== 'Admin'));
-    applyViewState();
+    applyViewState(); renderShared();
     buildNav();
     if (state.role === 'Admin') loadViewOptions();
     navigate('dashboard');
+    renderSync(); flushQueue(false);
+  }
+
+  function renderShared() {
+    const el = $('sharedBar');
+    if (state.shared && !state.readOnly) {
+      el.innerHTML = 'Shared mess: <b>' + esc(state.shared.owner) + '</b> + <b>' + esc(state.shared.partner) + '</b>. Dono ki entries aik hi hisab mein hain, har entry par likha hota he ke kis ne ki.';
+      el.classList.remove('hidden');
+    } else { el.classList.add('hidden'); el.innerHTML = ''; }
   }
 
   // Admin kisi aur ka data dekh raha ho to banner aur "sirf dekhne ke liye" mode
@@ -768,7 +908,7 @@
   async function switchView(name) {
     const r = await authApi('setViewAs', name);
     state.ws = r.ws; state.readOnly = r.readOnly;
-    applyViewState();
+    applyViewState(); renderShared();
     $('viewSelect').value = state.readOnly ? state.ws : '';
     currentBillReport = null;
     $('billOutput').innerHTML = '';
@@ -782,6 +922,7 @@
     if (!name || !pin) throw new Error('Naam aur PIN dono likhein.');
     const r = await api('login', name, pin);
     state.token = r.token; saveToken(r.token);
+    lsSet('mess_sess', { name: r.name, role: r.role });
     await startApp({ name: r.name, role: r.role });
   }
 
@@ -804,7 +945,7 @@
 
   /* ============ Navigation ============ */
   function buildNav() {
-    $('nav').innerHTML = PAGES.map(p => `<button class="nav-btn" data-page="${p.id}" onclick="navigate('${p.id}')">${icon(p.ic)}<span>${p.label}</span></button>`).join('');
+    $('nav').innerHTML = PAGES.map(p => `<button class="nav-btn" data-page="${p.id}" style="--c1:${p.c[0]};--c2:${p.c[1]}" onclick="navigate('${p.id}')"><span class="chip">${icon(p.ic)}</span><span>${p.label}</span></button>`).join('');
   }
 
   function navigate(id) {
@@ -830,7 +971,7 @@
         <td>${esc(e.date)}</td>
         <td><b>${esc(e.title)}</b><div class="muted">${esc(e.detail)}</div></td>
         <td class="num">${e.amount == null ? '&mdash;' : 'Rs. ' + fmt(e.amount)}</td>
-        <td>${e.by ? esc(e.by) : '<span class="muted">&mdash;</span>'}</td>
+        <td>${e.by ? (e.by === state.name ? esc(e.by) + ' <span class="muted">(aap)</span>' : '<span class="badge admin">' + esc(e.by) + '</span>') : '<span class="muted">&mdash;</span>'}</td>
         <td class="act">${action}</td></tr>`;
     });
     return h + '</tbody></table></div>';
@@ -839,11 +980,14 @@
   document.addEventListener('click', async ev => {
     const btn = ev.target.closest('.del-btn');
     if (!btn) return;
-    const ok = await modal({ title: 'Entry delete karein?', text: 'Ye entry hamesha ke liye hat jayegi. Kya aap yaqeen se delete karna chahte hain?', okLabel: 'Haan, Delete', danger: true });
+    const needPin = btn.dataset.type === 'claim';
+    const ok = await modal(needPin
+      ? { title: 'Claim receive entry delete karein?', text: 'Ye nazuk kaam he. Delete karne ke liye apna PIN likhein. Raqam cash se bhi kam ho jayegi.', input: 'password', okLabel: 'Delete', danger: true }
+      : { title: 'Entry delete karein?', text: 'Ye entry hamesha ke liye hat jayegi. Kya aap yaqeen se delete karna chahte hain?', okLabel: 'Haan, Delete', danger: true });
     if (!ok) return;
     btn.disabled = true;
     try {
-      const msg = await authApi('deleteEntry', btn.dataset.type, btn.dataset.id);
+      const msg = await authApi('deleteEntry', btn.dataset.type, btn.dataset.id, needPin ? ok : undefined);
       toast(msg);
       refreshCurrent();
     } catch (e) { toast(cleanErr(e), 'err'); btn.disabled = false; }
@@ -864,8 +1008,26 @@
     try {
       const type = $('entType').value;
       const list = await authApi('listEntries', type, $('entMonth').value, { limit: 200 });
-      el.innerHTML = entriesTable(list, type);
-    } catch (e) { el.innerHTML = `<div class="notice bad">${esc(cleanErr(e))}</div>`; }
+      el.innerHTML = pendingHtml() + entriesTable(list, type);
+    } catch (e) { el.innerHTML = pendingHtml() + `<div class="notice bad">${esc(cleanErr(e))}</div>`; }
+  }
+  // Offline mein phone par save hui entries (jab tak sync na hon yahan nazar aati hain)
+  function qSummary(it) {
+    const d = it.args && it.args[0] || {};
+    const bits = [];
+    if (d.date) bits.push(dmy(d.date));
+    const nm = d.item || d.name || d.ref || d.category || d.note;
+    if (nm) bits.push(nm);
+    if (d.records) bits.push(d.records.length + ' members');
+    if (d.amount) bits.push('Rs. ' + d.amount);
+    return bits.join(' - ');
+  }
+  function pendingHtml() {
+    if (!OFFLINE_OK) return '';
+    const q = mineQueue().filter(x => !x.err);
+    if (!q.length) return '';
+    return '<div class="notice warn" style="margin-bottom:14px"><b>Phone mein save (sync baqi): ' + q.length + '</b><div class="muted" style="margin:2px 0 8px">Ye entries internet aane par khud Sheet mein chali jayengi. Jab tak aap khud delete na karein ye phone mein rehti hain.</div>' +
+      q.map(x => `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-top:1px solid rgba(0,0,0,.08)"><span><b>${esc(x.label || x.fn)}</b> <span class="muted">${esc(qSummary(x))}</span></span><button class="btn ghost sm" onclick="dropQueued('${esc(x.id)}'); loadEntries()">Hata dein</button></div>`).join('') + '</div>';
   }
 
   /* ============ Charts (SVG, bina kisi library ke) ============ */
@@ -1052,7 +1214,7 @@
       claimData = d;
       if (!$('clFrom').value) { $('clFrom').value = d.month + '-01'; $('clTo').value = monthEnd(d.month); }
       if (!$('clVDate').value) $('clVDate').value = localToday();
-      if (!$('clClaimant').value) $('clClaimant').value = d.claimant.me;
+      if (!$('clClaimant').value) { $('clClaimant').value = d.claimant.me; clEmpAuto(); }
       const names = [d.claimant.me].concat(d.claimant.members.filter(n => n !== d.claimant.me));
       $('clClaimants').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
       $('vsCompany').value = d.settings.company; $('vsImprest').value = d.settings.imprest;
@@ -1085,7 +1247,7 @@
         <td class="num pos">Rs. ${fmt(v.received)}</td><td class="num ${v.pending > 0.5 ? 'neg' : ''}">Rs. ${fmt(v.pending)}</td>
         <td>${v.pending <= 0.5 ? '<span class="badge ok">Mil gaya</span>' : (v.received > 0 ? '<span class="badge warn">Adha</span>' : '<span class="badge bad">Pending</span>')}</td>
         <td class="act"><button class="btn ghost sm" onclick="run(this, () => viewVoucher('${esc(v.id)}'))">PDF</button>
-          ${v.canDelete ? `<button class="btn danger sm btn-write" onclick="run(this, () => delVoucher('${esc(v.id)}'))">Delete</button>` : ''}</td></tr>`;
+          ${v.canDelete ? `<button class="btn danger sm btn-write" onclick="run(this, () => delVoucher('${esc(v.id)}'))">Delete</button>` : (v.received > 0 ? '<button class="btn ghost sm" disabled title="Raqam receive ho chuki. Pehle receive entry delete karein.">&#128274; Delete</button>' : '')}</td></tr>`;
       const vHead = '<div class="table-wrap"><table><thead><tr><th>Voucher Date</th><th>Naam</th><th>Muddat</th><th class="num">Claim</th><th class="num">Mila</th><th class="num">Baqi</th><th>Halat</th><th></th></tr></thead><tbody>';
       const cur = d.vouchers.filter(v => v.month === d.month);
       const old = d.vouchers.filter(v => v.month !== d.month && v.pending > 0.5);
@@ -1110,6 +1272,20 @@
     $('clAmount').value = o && o.dataset.pending ? o.dataset.pending : '';
   }
 
+  // Naam chunte hi uska Emp / Reg No. khud aa jata he (aap likh kar badal bhi sakte hain)
+  let clEmpFromAuto = true;
+  function clEmpAuto() {
+    if (!claimData || !claimData.claimant) return;
+    const n = $('clClaimant').value.trim().toLowerCase(); if (!n) return;
+    let emp = null;
+    const m = (claimData.claimant.list || []).find(x => x.name.trim().toLowerCase() === n);
+    if (m) emp = m.empNo; else if (n === claimData.claimant.me.trim().toLowerCase()) emp = claimData.claimant.myEmpNo;
+    if (emp !== null && (clEmpFromAuto || !$('clEmp').value)) { $('clEmp').value = emp || ''; clEmpFromAuto = true; }
+  }
+  $('clClaimant').addEventListener('input', clEmpAuto);
+  $('clClaimant').addEventListener('change', clEmpAuto);
+  $('clEmp').addEventListener('input', () => { clEmpFromAuto = false; });
+
   async function makeVoucher() {
     const data = { claimant: $('clClaimant').value, empNo: $('clEmp').value, from: $('clFrom').value, to: $('clTo').value, voucherDate: $('clVDate').value };
     if (!data.claimant.trim()) throw new Error('Claim kis ke naam se banana he? Naam likhein.');
@@ -1126,9 +1302,9 @@
   }
 
   async function delVoucher(id) {
-    const ok = await modal({ title: 'Voucher delete karein?', text: 'Ye claim voucher hat jayega. Guest ki entries wesi hi rahengi.', okLabel: 'Haan, Delete', danger: true });
-    if (!ok) return;
-    toast(await authApi('deleteVoucher', id));
+    const pin = await modal({ title: 'Voucher delete karein?', text: 'Ye claim voucher hat jayega (guest ki entries wesi hi rahengi). Delete karne ke liye apna PIN likhein.', input: 'password', okLabel: 'Delete', danger: true });
+    if (!pin) return;
+    toast(await authApi('deleteVoucher', id, pin));
     loadClaimPage();
   }
 
@@ -1201,8 +1377,25 @@
     $('billImg').src = curImg.url;
   }
 
+  /* ---- Android APK: file ko phone ke share menu se save/share karna ---- */
+  const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  // APK mein bahar ke link (WhatsApp) phone ki app mein khulte hain
+  function openExt(url) { if (NATIVE) { window.location.href = url; } else { window.open(url, '_blank'); } }
+  async function nativeShare(blob, name, text) {
+    try {
+      const FS = Capacitor.registerPlugin('Filesystem'), SH = Capacitor.registerPlugin('Share');
+      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+      const w = await FS.writeFile({ path: name, data: data, directory: 'CACHE' });
+      await SH.share({ title: name, text: text || '', files: [w.uri], dialogTitle: 'Save / Share' });
+    } catch (e) {
+      if (/cancel/i.test(String(e && (e.message || e)))) return;
+      toast('File share nahi ho saki: ' + cleanErr(e), 'err');
+    }
+  }
+
   function downloadPdf() {
     if (!curImg || !curImg.pdfBlob) return;
+    if (NATIVE) { nativeShare(curImg.pdfBlob, curImg.pdfName, curImg.caption); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(curImg.pdfBlob); a.download = curImg.pdfName;
     document.body.appendChild(a); a.click(); a.remove();
@@ -1210,6 +1403,7 @@
   }
   async function sharePdf() {
     if (!curImg || !curImg.pdfBlob) return;
+    if (NATIVE) { await nativeShare(curImg.pdfBlob, curImg.pdfName, curImg.caption); return; }
     try {
       const f = new File([curImg.pdfBlob], curImg.pdfName, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: curImg.caption }); return; }
@@ -1219,6 +1413,7 @@
   }
   function openPdf() {
     if (!curImg || !curImg.pdfBlob) return;
+    if (NATIVE) { nativeShare(curImg.pdfBlob, curImg.pdfName, curImg.caption); return; }
     const u = URL.createObjectURL(curImg.pdfBlob);
     const w = window.open(u, '_blank');
     if (!w) { downloadPdf(); toast('PDF save ho gayi, usay khol kar print karein.'); }
@@ -1250,6 +1445,11 @@
             <div class="muted">Daily kharcha + sabzi/fruit kharid: Rs. ${fmt(s.spent)}</div>
             <div class="muted">Cash wapas / kharch (manual): Rs. ${fmt(s.cashOut)}</div></div>
         </div></div>`;
+      if (s.claimList && s.claimList.length) {
+        h += '<div class="card"><h3>Claim se aayi raqam (khud cash mein jama)</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Voucher</th><th class="num">Raqam</th></tr></thead><tbody>' +
+          s.claimList.map(c => `<tr><td>${esc(dmy(c.date))}</td><td>${esc(c.who || '-')}${c.note ? '<div class="muted">' + esc(c.note) + '</div>' : ''}</td><td class="num pos">+ Rs. ${fmt(c.amount)}</td></tr>`).join('') +
+          '</tbody></table></div><div class="muted" style="margin-top:8px">Ye raqam upar "Claim se Mila" mein pehle se shamil he. Galat ho to Recent Entries (Claim) se PIN dal kar delete karein.</div></div>';
+      }
       body.innerHTML = h;
       const list = await authApi('listEntries', 'cash', '', { limit: 100 });
       $('cashList').innerHTML = entriesTable(list, 'cash');
@@ -1336,9 +1536,11 @@
     $('attNotice').innerHTML = ''; $('attSaveBtn').disabled = false;
     box.innerHTML = '<div class="empty">Members load ho rahe hain...</div>';
     try {
-      const [members, saved] = await Promise.all([authApi('getMembersList'), authApi('getAttendanceForDate', date)]);
+      const [members, saved, setg] = await Promise.all([authApi('getMembersList'), authApi('getAttendanceForDate', date), authApi('getSettings')]);
+      const rateNow = setg.guestRate;
       const perm = members.filter(m => m.type === 'Permanent');
-      if (!perm.length) {
+      const temps = members.filter(m => m.type === 'Temporary');
+      if (!perm.length && !temps.length) {
         box.innerHTML = '<div class="notice warn">Koi Permanent Member nahi mila. Pehle "Members" page par add karein.</div>';
         return;
       }
@@ -1350,14 +1552,24 @@
           <td><select class="att-present"><option value="1" ${s.present === 1 ? 'selected' : ''}>Present (1)</option><option value="0" ${s.present === 0 ? 'selected' : ''}>Absent (0)</option></select></td>
           <td><select class="att-comp"><option value="0" ${s.comp === 0 ? 'selected' : ''}>No (0)</option><option value="1" ${s.comp === 1 ? 'selected' : ''}>Yes - Minus (1)</option></select></td></tr>`;
       });
+      if (temps.length) {
+        h += '<tr><td colspan="3" style="background:#fff7ed;color:#9a3412;font-weight:600">Temporary Guests: present lagate hi un ka company guest claim ban jata he (har din Rs. ' + fmt(rateNow) + ')</td></tr>';
+        temps.forEach(m => {
+          const s = saved.rows[m.id] || { present: 0, comp: 0 };
+          h += `<tr class="att-row" data-temp="1" data-id="${esc(m.id)}" data-name="${encodeURIComponent(m.name)}">
+            <td><b>${esc(m.name)}</b> <span class="badge warn">Guest</span>${m.designation ? '<div class="muted">' + esc(m.designation) + '</div>' : ''}</td>
+            <td><select class="att-present"><option value="1" ${s.present === 1 ? 'selected' : ''}>Present (1)</option><option value="0" ${s.present === 0 ? 'selected' : ''}>Absent (0)</option></select></td>
+            <td><span class="muted">&mdash;</span><select class="att-comp hidden"><option value="0" selected>0</option></select></td></tr>`;
+        });
+      }
       box.innerHTML = h + '</tbody></table></div>';
       if (saved.exists) {
         $('attNotice').innerHTML = '<div class="notice info">Is date ki attendance pehle se save he. Tabdeeli karke dobara save karein.</div>';
       }
     } catch (e) { box.innerHTML = `<div class="notice bad">${esc(cleanErr(e))}</div>`; }
   }
-  const setAllPresent = v => document.querySelectorAll('.att-present').forEach(s => s.value = v);
-  const resetAllCompanyPaid = () => document.querySelectorAll('.att-comp').forEach(s => s.value = '0');
+  const setAllPresent = v => document.querySelectorAll('.att-row:not([data-temp]) .att-present').forEach(s => s.value = v);
+  const resetAllCompanyPaid = () => document.querySelectorAll('.att-row:not([data-temp]) .att-comp').forEach(s => s.value = '0');
 
   async function saveBulkAttendance() {
     const date = $('attDate').value;
@@ -1478,7 +1690,7 @@
     try {
       const members = await authApi('getMembersList');
       const sel = $('advMemberSelect'); sel.innerHTML = '';
-      members.forEach(m => {
+      members.filter(m => m.type !== 'Temporary').forEach(m => {
         const o = document.createElement('option');
         o.value = m.id; o.text = `${m.name} (${m.id}) - Balance: Rs. ${m.advance}`;
         sel.appendChild(o);
@@ -1486,12 +1698,14 @@
       if (!members.length) {
         $('memList').innerHTML = '<div class="empty">Abhi koi member nahi.</div>';
       } else {
-        let lh = '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Type</th><th class="num">Balance</th><th>Phone</th><th></th></tr></thead><tbody>';
+        let lh = '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Type</th><th class="num">Balance</th><th>Phone</th><th>Emp / Reg No.</th><th>Designation</th><th></th></tr></thead><tbody>';
         members.forEach(m => {
           lh += `<tr><td><b>${esc(m.name)}</b><div class="muted">${esc(m.id)}</div></td>
-            <td>${m.type === 'Permanent' ? 'Permanent' : 'Lunch Only'}</td>
-            <td class="num">Rs. ${fmt(m.advance)}</td>
+            <td>${m.type === 'Permanent' ? 'Permanent' : m.type === 'Temporary' ? '<span class="badge warn">Temporary Guest</span>' : 'Lunch Only'}</td>
+            <td class="num">${m.type === 'Temporary' ? '<span class="muted">&mdash;</span>' : 'Rs. ' + fmt(m.advance)}</td>
             <td><input type="tel" id="ph-${esc(m.id)}" value="${esc(m.phone)}" placeholder="03001234567" style="min-width:150px"></td>
+            <td><input type="text" id="em-${esc(m.id)}" value="${esc(m.empNo)}" placeholder="e.g. 2950" maxlength="20" style="min-width:90px;width:110px"></td>
+            <td>${m.type === 'Temporary' ? `<input type="text" id="ds-${esc(m.id)}" value="${esc(m.designation)}" placeholder="Designation" maxlength="40" style="min-width:120px">` : '<span class="muted">&mdash;</span>'}</td>
             <td class="act"><button class="btn ghost sm btn-write" data-act="phone" data-id="${esc(m.id)}">Save</button></td></tr>`;
         });
         $('memList').innerHTML = lh + '</tbody></table></div>';
@@ -1510,11 +1724,17 @@
     loadMembersPage();
   }
 
+  function memTypeChanged() {
+    const t = $('memType').value === 'Temporary';
+    $('memAdvRow').classList.toggle('hidden', t);
+    $('memDesigRow').classList.toggle('hidden', !t);
+  }
+
   async function saveMember() {
-    const data = { name: $('memName').value, type: $('memType').value, advance: $('memAdvance').value, phone: $('memPhone').value };
+    const data = { name: $('memName').value, type: $('memType').value, advance: $('memAdvance').value, phone: $('memPhone').value, empNo: $('memEmp').value, designation: $('memDesig').value };
     if (!data.name.trim()) throw new Error('Member ka naam likhein.');
     toast(await authApi('addMember', data));
-    $('memName').value = ''; $('memAdvance').value = '0'; $('memPhone').value = '';
+    $('memName').value = ''; $('memAdvance').value = '0'; $('memPhone').value = ''; $('memEmp').value = ''; $('memDesig').value = '';
     loadMembersPage();
   }
 
@@ -1556,6 +1776,7 @@
 
   /* ============ Users ============ */
   async function loadUsersPage() {
+    loadPartner();
     if (state.role !== 'Admin') return;
     loadOverview();
     loadRequests();
@@ -1570,6 +1791,7 @@
           <td>${u.active ? '<span class="badge ok">Active</span>' : '<span class="badge bad">Band</span>'}</td>
           <td class="act">
             <button class="btn ghost sm" data-act="pin" data-name="${esc(u.name)}">PIN Reset</button>
+            ${u.name === state.name ? '' : `<button class="btn ghost sm" data-act="rename" data-name="${esc(u.name)}">Naam Badlein</button>`}
             ${u.name === state.name ? '' : `<button class="btn ${u.active ? 'danger' : ''} sm" data-act="toggle" data-name="${esc(u.name)}" data-active="${u.active ? 1 : 0}">${u.active ? 'Band Karein' : 'Chalu Karein'}</button>`}
             ${u.name === state.name || u.role === 'Admin' ? '' : `<button class="btn danger sm" data-act="deluser" data-name="${esc(u.name)}">Delete</button>`}
           </td></tr>`;
@@ -1590,8 +1812,22 @@
       } else if (b.dataset.act === 'view') {
         await switchView(name);
         navigate('dashboard');
+      } else if (b.dataset.act === 'partner-yes' || b.dataset.act === 'partner-no') {
+        const yes = b.dataset.act === 'partner-yes';
+        toast(await authApi('respondPartner', { id: b.dataset.id, accept: yes }));
+        if (yes) await partnerChanged(); else loadPartner();
+      } else if (b.dataset.act === 'partner-end') {
+        const ok = await modal({ title: 'Partnership khatam karein?', text: 'Mess ka data owner ke paas rahega. Dono apne apne alag data par wapis aa jayenge.', okLabel: 'Haan, Khatam', danger: true });
+        if (!ok) return;
+        toast(await authApi('endPartner', { id: b.dataset.id }));
+        await partnerChanged();
       } else if (b.dataset.act === 'phone') {
-        toast(await authApi('updateMemberPhone', { memberId: b.dataset.id, phone: $('ph-' + b.dataset.id).value }));
+        toast(await authApi('updateMemberPhone', { memberId: b.dataset.id, phone: $('ph-' + b.dataset.id).value, empNo: $('em-' + b.dataset.id).value, designation: $('ds-' + b.dataset.id) ? $('ds-' + b.dataset.id).value : undefined }));
+      } else if (b.dataset.act === 'rename') {
+        const nn = await modal({ title: name + ' ka naam badlein', text: 'Naya login naam likhein. User ka data wesa hi rahega, bas unhein naye naam se login karna hoga.', input: 'text', value: name, okLabel: 'Naam Badlein' });
+        if (nn === null || !String(nn).trim()) return;
+        toast(await authApi('renameUser', { name: name, newName: String(nn).trim() }));
+        loadUsersPage(); loadOverview(); loadViewOptions();
       } else if (b.dataset.act === 'deluser') {
         const ok = await modal({ title: name + ' ko delete karein?', text: 'Is user ka account aur uska poora data (members, entries, bills, claims) hamesha ke liye hat jayega. Ye wapis nahi ho sakta.', okLabel: 'Haan, Delete', danger: true });
         if (!ok) return;
@@ -1610,6 +1846,49 @@
     toast(await authApi('addUser', data));
     $('newUserName').value = ''; $('newUserPin').value = '';
     loadUsersPage();
+  }
+
+  /* ============ Dusra Secretary (Partner) ============ */
+  async function loadPartner() {
+    const box = $('partnerBody');
+    try {
+      const s = await authApi('getPartnerStatus');
+      let h = '';
+      if (s.shared) {
+        const other = s.shared.iAmOwner ? s.shared.partner : s.shared.owner;
+        h += `<div class="sb info" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:10px">
+          <span>Aap aur <b>${esc(other)}</b> milkar mess chala rahe hain (${s.shared.iAmOwner ? 'aap Owner hain' : 'mess ' + esc(s.shared.owner) + ' ka he'}).</span>
+          <button class="btn danger sm" data-act="partner-end" data-id="${esc(s.shared.id)}">Partnership Khatam Karein</button></div>`;
+        if (!s.shared.iAmOwner) h += '<p class="muted" style="margin:10px 0 0">Aap ka apna purana data safe he, partnership khatam hone par wapis nazar aaega.</p>';
+      } else {
+        s.incoming.forEach(r => {
+          h += `<div class="sb warn" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:10px;margin-bottom:8px">
+            <span><b>${esc(r.from)}</b> aap ko apne mess ka dusra secretary banana chahte hain. Accept karne par dono ka data aik ho jaega (aap ka apna data tab tak chhup jaega).</span>
+            <span><button class="btn sm" data-act="partner-yes" data-id="${esc(r.id)}">Accept</button>
+            <button class="btn ghost sm" data-act="partner-no" data-id="${esc(r.id)}">Reject</button></span></div>`;
+        });
+        if (s.outgoing) {
+          h += `<div class="sb info" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:10px">
+            <span><b>${esc(s.outgoing.to)}</b> ke jawab ka intezar he.</span>
+            <button class="btn ghost sm" data-act="partner-end" data-id="${esc(s.outgoing.id)}">Request Wapas Lein</button></div>`;
+        }
+        if (s.canInvite && !s.incoming.length) {
+          h += `<div class="row"><div><label>Dusre secretary ka user naam</label><input type="text" id="partnerName" placeholder="Unka login naam"></div></div>
+            <button class="btn" style="margin-top:12px" onclick="run(this, sendPartnerRequest)">Request Bhejein</button>`;
+        }
+      }
+      box.innerHTML = h || '<div class="empty">Koi request nahi.</div>';
+    } catch (e) { box.innerHTML = '<div class="empty">' + esc(cleanErr(e)) + '</div>'; }
+  }
+  async function sendPartnerRequest() {
+    const n = $('partnerName').value.trim();
+    if (!n) throw new Error('Dusre secretary ka user naam likhein.');
+    toast(await authApi('requestPartner', { name: n }));
+    loadPartner();
+  }
+  async function partnerChanged() {
+    const s = await api('getSession', state.token);
+    await startApp(s); navigate('users');
   }
 
   async function changePin() {
@@ -1649,6 +1928,7 @@
           <span class="muted">${isCons ? '(kharid Rs. ' + fmt(res.itemPurchaseTotal) + ' thi)' : '(consumption ke hisab se Rs. ' + fmt(res.itemConsumedCost) + ' hoti)'}</span></div>
         <div>Total Mess Kharcha: <b>Rs. ${fmt(res.totalExpense)}</b></div>
         <div>Minus Company Guest Claim (3-Time): <b>- Rs. ${fmt(res.companyGuestClaim)}</b></div>
+        ${res.companyGuestClaim > 0 ? `<div class="muted" style="margin:-2px 0 4px 14px">${res.tempGuestDays ? 'Temporary guests: ' + res.tempGuestDays + ' din (Rs. ' + fmt(res.tempGuestAmount) + '). ' : ''}Claim mein se mila Rs. ${fmt(res.claimReceived)} (cash mein jama), baqi Rs. ${fmt(res.claimPending)}. Dono kharche se minus hain.</div>` : ''}
         <div>Minus Lunch Members Income: <b>- Rs. ${fmt(res.lunchMemberIncome)}</b></div>
         <hr style="border:0;border-top:1px solid #99f6e4">
         <div>Net Kharcha (Permanent Members): <b>Rs. ${fmt(res.netMessExpense)}</b></div>
@@ -1974,6 +2254,7 @@
 
   function downloadBillImage() {
     if (!curImg) return;
+    if (NATIVE) { nativeShare(curImg.blob, curImg.filename, curImg.caption); return; }
     const a = document.createElement('a');
     a.href = curImg.url; a.download = curImg.filename;
     document.body.appendChild(a); a.click(); a.remove();
@@ -1981,6 +2262,7 @@
 
   async function shareBillImage() {
     if (!curImg) return;
+    if (NATIVE) { await nativeShare(curImg.blob, curImg.filename, curImg.caption); return; }
     const caption = curImg.caption;
     try {
       const f = new File([curImg.blob], curImg.filename, { type: curImg.blob.type || 'image/png' });
@@ -2006,7 +2288,7 @@
   function openWaChat() {
     if (!curImg || !curImg.wa) return;
     const text = curImg.text;
-    window.open('https://wa.me/' + curImg.wa + '?text=' + encodeURIComponent(text), '_blank');
+    openExt('https://wa.me/' + curImg.wa + '?text=' + encodeURIComponent(text));
   }
 
   function showWaList() {
@@ -2064,7 +2346,7 @@ _Generated by Mess Secretary_`);
 `*MESS MONTHLY SUMMARY (${r.month})*
 ────────────────────
 • Total Kharcha: Rs. ${r.totalExpense}
-• Company Guest (-): Rs. ${r.companyGuestClaim}
+• Company Guest (-): Rs. ${r.companyGuestClaim}${r.tempGuestDays ? ' (temporary guests ' + r.tempGuestDays + ' din)' : ''}
 • Lunch Members (-): Rs. ${r.lunchMemberIncome}
 • *Net Mess Expense:* Rs. ${r.netMessExpense}
 • *Total Net Days:* ${r.totalChargeableDays}
@@ -2085,7 +2367,7 @@ _Mess Secretary_`);
   }
 
   function openWhatsAppShare() {
-    window.open('https://wa.me/?text=' + encodeURIComponent($('waSlipText').value), '_blank');
+    openExt('https://wa.me/?text=' + encodeURIComponent($('waSlipText').value));
   }
 
   async function saveBillToSheet(m) { toast(await authApi('saveMonthlyBillSummary', m)); }
@@ -2112,23 +2394,31 @@ _Mess Secretary_`);
     $('loginPin').addEventListener('keydown', e => { if (e.key === 'Enter') run($('loginForm').querySelector('.btn'), doLogin); });
 
     let boot = null;
-    try { boot = await api('getBootstrap'); state.logo = boot.logo || ''; applyLogo(); } catch (e) { /* neeche dikhaya jayega */ }
+    try { boot = await api('getBootstrap'); state.logo = boot.logo || ''; applyLogo(); lsSet('mess_boot', boot); }
+    catch (e) { const cb = lsGet('mess_boot', null); if (cb && OFFLINE_OK) { state.logo = cb.logo || ''; applyLogo(); } }
 
-    try {
-      const tok = readToken();
-      if (tok) {
-        state.token = tok;
+    const tok = readToken();
+    if (tok) {
+      state.token = tok;
+      try {
         const s = await api('getSession', tok);
+        lsSet('mess_sess', s);
         await startApp(s);
         return;
+      } catch (e) {
+        const s = lsGet('mess_sess', null);
+        if (e.net && OFFLINE_OK && s) { await startApp(s); return; }   // offline: pichla login chalne dein
       }
-    } catch (e) { /* purana session khatam */ }
+    }
 
     state.token = null;
     $('loginView').classList.remove('hidden');
-    if (!boot) { toast('Server se rabta nahi ho saka. Page dobara kholein.', 'err'); return; }
+    if (!boot && !lsGet('mess_boot', null)) { toast('Server se rabta nahi ho saka. Page dobara kholein.', 'err'); return; }
     if (boot.needsAdmin) { $('loginForm').classList.add('hidden'); $('firstAdminForm').classList.remove('hidden'); }
   })();
+  if (OFFLINE_OK && !window.Capacitor && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
 </script>
 </body>
 </html>
