@@ -651,6 +651,7 @@
           <div id="ovBody"></div>
         </div>
         <div class="card"><h3>Tamam Users</h3><div id="userList"></div></div>
+        <div class="card"><h3>Admin ke Badlav (Audit)</h3><p class="muted" style="margin:0 0 10px">Admin ne kisi user ke data mein jo bhi badla, delete kiya ya likha, yahan likha rehta he.</p><div id="auditList"></div></div>
       </div>
     </section>
     <footer class="site-foot">
@@ -799,7 +800,7 @@
   }
 
   function authApi(fn, ...args) {
-    const canQueue = OFFLINE_OK && QUEUE_FNS.indexOf(fn) !== -1 && !state.readOnly;
+    const canQueue = OFFLINE_OK && QUEUE_FNS.indexOf(fn) !== -1 && !state.viewing;
     const rid = canQueue ? newRid() : null;
     return apiRaw(fn, [state.token].concat(args), rid).then(res => {
       if (OFFLINE_OK && CACHE_FNS.indexOf(fn) !== -1) { cachePut(fn, args, res); if (state.stale) { state.stale = false; renderSync(); } }
@@ -860,7 +861,7 @@
 
   async function startApp(session) {
     state.name = session.name; state.role = session.role;
-    state.ws = session.ws || session.name; state.readOnly = !!session.readOnly; state.shared = session.shared || null;
+    state.ws = session.ws || session.name; state.readOnly = false; state.viewing = !!session.viewing; state.viewName = session.viewName || ''; state.shared = session.shared || null;
     $('loginView').classList.add('hidden');
     $('appView').classList.remove('hidden');
     $('avatar').textContent = state.name.trim().charAt(0).toUpperCase();
@@ -876,7 +877,7 @@
 
   function renderShared() {
     const el = $('sharedBar');
-    if (state.shared && !state.readOnly) {
+    if (state.shared && !state.viewing) {
       el.innerHTML = 'Shared mess: <b>' + esc(state.shared.owner) + '</b> + <b>' + esc(state.shared.partner) + '</b>. Dono ki entries aik hi hisab mein hain, har entry par likha hota he ke kis ne ki.';
       el.classList.remove('hidden');
     } else { el.classList.add('hidden'); el.innerHTML = ''; }
@@ -884,11 +885,11 @@
 
   // Admin kisi aur ka data dekh raha ho to banner aur "sirf dekhne ke liye" mode
   function applyViewState() {
-    document.body.classList.toggle('ro', state.readOnly);
+    document.body.classList.remove('ro');
     const b = $('roBanner');
-    if (state.readOnly) {
+    if (state.viewing) {
       b.classList.remove('hidden');
-      b.innerHTML = `<span><b>${esc(state.ws)}</b> ka data (sirf dekhne ke liye). Yahan aap kuch badal nahi sakte.</span>
+      b.innerHTML = `<span>Admin ikhtiyar: aap <b>${esc(state.viewName || state.ws)}</b> ka data dekh aur badal sakte hain (entry, edit, delete, claim, cash, attendance). Har badlav "Audit" mein likha jata he.</span>
         <button class="btn ghost sm" onclick="run(this, () => switchView(''))">Mera Data par wapis</button>`;
     } else {
       b.classList.add('hidden'); b.innerHTML = '';
@@ -901,15 +902,15 @@
       const sel = $('viewSelect');
       sel.innerHTML = `<option value="">Mera Data (${esc(state.name)})</option>` +
         users.filter(u => u.name !== state.name).map(u => `<option value="${esc(u.name)}">${esc(u.name)} ka data</option>`).join('');
-      sel.value = state.readOnly ? state.ws : '';
+      sel.value = state.viewing ? state.viewName : '';
     } catch (e) { toast(cleanErr(e), 'err'); }
   }
 
   async function switchView(name) {
     const r = await authApi('setViewAs', name);
-    state.ws = r.ws; state.readOnly = r.readOnly;
+    state.ws = r.ws; state.readOnly = false; state.viewing = !!r.viewing; state.viewName = r.viewName || '';
     applyViewState(); renderShared();
-    $('viewSelect').value = state.readOnly ? state.ws : '';
+    $('viewSelect').value = state.viewing ? state.viewName : '';
     currentBillReport = null;
     $('billOutput').innerHTML = '';
     ['waSlipBox', 'smsBox', 'waListBox'].forEach(id => $(id).classList.add('hidden'));
@@ -965,7 +966,7 @@
     let h = '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Tafseel</th><th class="num">Raqam</th><th>Entry by</th><th></th></tr></thead><tbody>';
     list.forEach(e => {
       const action = e.canDelete
-        ? `<button class="btn danger sm del-btn" data-type="${type}" data-id="${esc(e.id)}">Delete</button>`
+        ? (e.canEdit ? `<button class="btn ghost sm edit-btn" data-type="${type}" data-id="${esc(e.id)}">Edit</button> ` : '') + `<button class="btn danger sm del-btn" data-type="${type}" data-id="${esc(e.id)}">Delete</button>`
         : `<span class="lock" title="${esc(e.reason)}">&#128274; ${esc(e.reason)}</span>`;
       h += `<tr>
         <td>${esc(e.date)}</td>
@@ -975,6 +976,60 @@
         <td class="act">${action}</td></tr>`;
     });
     return h + '</tbody></table></div>';
+  }
+
+  /* ============ Admin: entry edit ============ */
+  const EDIT_DEFS = {
+    expense: [['date', 'Date', 'date'], ['category', 'Category', 'text'], ['desc', 'Tafseel', 'text'], ['amount', 'Raqam (Rs.)', 'number']],
+    guest: [['date', 'Date', 'date'], ['ref', 'Naam / Tafseel', 'text'], ['count', 'Din / tadad', 'number'], ['rate', 'Rate (Rs.)', 'number']],
+    cash: [['date', 'Date', 'date'], ['type', 'Qisam (In = mila, Out = kharch)', 'cashtype'], ['amount', 'Raqam (Rs.)', 'number'], ['note', 'Note', 'text']],
+    claim: [['date', 'Receive ki date', 'date'], ['amount', 'Raqam (Rs.)', 'number'], ['note', 'Note', 'text']],
+    advance: [['date', 'Date', 'date'], ['amount', 'Raqam (Rs.)', 'number'], ['note', 'Note', 'text']],
+    purchase: [['date', 'Date', 'date'], ['qty', 'Miqdar', 'number'], ['amount', 'Raqam (Rs.)', 'number']],
+    consumption: [['date', 'Date', 'date'], ['qty', 'Miqdar', 'number']]
+  };
+  function editDialog(title, defs, vals) {
+    return new Promise(resolve => {
+      const back = document.createElement('div');
+      back.id = 'editModal';
+      back.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:1100;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+      const fields = defs.map(d => {
+        const k = d[0], lbl = d[1], t = d[2], v = vals[k] === undefined ? '' : vals[k];
+        if (t === 'cashtype') return `<label>${lbl}</label><select data-k="${k}"><option value="In" ${v === 'In' ? 'selected' : ''}>In (cash mila)</option><option value="Out" ${v === 'Out' ? 'selected' : ''}>Out (kharch / wapas)</option></select>`;
+        return `<label>${lbl}</label><input data-k="${k}" type="${t}" ${t === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(v)}">`;
+      }).join('');
+      back.innerHTML = `<div class="modal-box" style="max-width:420px"><h4>${esc(title)}</h4><p>Admin ikhtiyar se badlav. Ye badlav Audit mein likha jaega.</p>${fields}
+        <div class="modal-actions"><button class="btn ghost" data-x="cancel">Cancel</button><button class="btn" data-x="ok">Save</button></div></div>`;
+      document.body.appendChild(back);
+      const done = v => { back.remove(); resolve(v); };
+      back.querySelector('[data-x=cancel]').onclick = () => done(null);
+      back.querySelector('[data-x=ok]').onclick = () => {
+        const out = {}; back.querySelectorAll('[data-k]').forEach(el => { out[el.dataset.k] = el.value; });
+        done(out);
+      };
+    });
+  }
+  document.addEventListener('click', async ev => {
+    const btn = ev.target.closest('.edit-btn');
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      const cur = await authApi('getEntryForEdit', btn.dataset.type, btn.dataset.id);
+      const vals = await editDialog('Entry badlein', EDIT_DEFS[btn.dataset.type] || [], cur.fields);
+      if (!vals) { btn.disabled = false; return; }
+      toast(await authApi('editEntry', btn.dataset.type, btn.dataset.id, vals));
+      refreshCurrent();
+    } catch (e) { toast(cleanErr(e), 'err'); btn.disabled = false; }
+  });
+
+  async function loadAudit() {
+    const el = $('auditList'); if (!el) return;
+    try {
+      const rows = await authApi('listAudit');
+      el.innerHTML = rows.length ? '<div class="table-wrap"><table><thead><tr><th>Waqt</th><th>Admin</th><th>Kis ka data</th><th>Kaam</th><th>Tafseel</th></tr></thead><tbody>' +
+        rows.map(r => `<tr><td class="muted">${esc(r.when)}</td><td>${esc(r.admin)}</td><td>${esc(r.owner)}</td><td><b>${esc(r.action)}</b></td><td class="muted" style="max-width:340px;overflow-wrap:anywhere">${esc(r.detail)}</td></tr>`).join('') + '</tbody></table></div>'
+        : '<div class="empty">Abhi koi badlav nahi.</div>';
+    } catch (e) { el.innerHTML = `<div class="notice bad">${esc(cleanErr(e))}</div>`; }
   }
 
   document.addEventListener('click', async ev => {
@@ -1247,7 +1302,7 @@
         <td class="num pos">Rs. ${fmt(v.received)}</td><td class="num ${v.pending > 0.5 ? 'neg' : ''}">Rs. ${fmt(v.pending)}</td>
         <td>${v.pending <= 0.5 ? '<span class="badge ok">Mil gaya</span>' : (v.received > 0 ? '<span class="badge warn">Adha</span>' : '<span class="badge bad">Pending</span>')}</td>
         <td class="act"><button class="btn ghost sm" onclick="run(this, () => viewVoucher('${esc(v.id)}'))">PDF</button>
-          ${v.canDelete ? `<button class="btn danger sm btn-write" onclick="run(this, () => delVoucher('${esc(v.id)}'))">Delete</button>` : (v.received > 0 ? '<button class="btn ghost sm" disabled title="Raqam receive ho chuki. Pehle receive entry delete karein.">&#128274; Delete</button>' : '')}</td></tr>`;
+          ${v.canDelete ? `<button class="btn danger sm btn-write" onclick="run(this, () => delVoucher('${esc(v.id)}', ${v.received > 0}))">Delete</button>` : (v.received > 0 ? '<button class="btn ghost sm" disabled title="Raqam receive ho chuki. Pehle receive entry delete karein.">&#128274; Delete</button>' : '')}</td></tr>`;
       const vHead = '<div class="table-wrap"><table><thead><tr><th>Voucher Date</th><th>Naam</th><th>Muddat</th><th class="num">Claim</th><th class="num">Mila</th><th class="num">Baqi</th><th>Halat</th><th></th></tr></thead><tbody>';
       const cur = d.vouchers.filter(v => v.month === d.month);
       const old = d.vouchers.filter(v => v.month !== d.month && v.pending > 0.5);
@@ -1301,8 +1356,8 @@
     await openVoucher(v.data);
   }
 
-  async function delVoucher(id) {
-    const pin = await modal({ title: 'Voucher delete karein?', text: 'Ye claim voucher hat jayega (guest ki entries wesi hi rahengi). Delete karne ke liye apna PIN likhein.', input: 'password', okLabel: 'Delete', danger: true });
+  async function delVoucher(id, hasReceipts) {
+    const pin = await modal({ title: 'Voucher delete karein?', text: 'Ye claim voucher hat jayega (guest ki entries wesi hi rahengi).' + (hasReceipts ? ' Is par mili hui raqam ki receive entries bhi hat jayengi aur cash kam ho jayega.' : '') + ' Delete karne ke liye apna PIN likhein.', input: 'password', okLabel: 'Delete', danger: true });
     if (!pin) return;
     toast(await authApi('deleteVoucher', id, pin));
     loadClaimPage();
@@ -1781,6 +1836,7 @@
     if (state.role !== 'Admin') return;
     loadOverview();
     loadRequests();
+    loadAudit();
     const el = $('userList');
     try {
       const users = await authApi('listUsers');
