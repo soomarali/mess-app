@@ -285,7 +285,7 @@
       <button class="btn block" onclick="run(this, doCreateAdmin)">Admin Account Banayein</button>
     </div>
     <div class="site-foot" style="margin-top:22px;max-width:none">
-      <div>Page prepared by <b>soomar-kdt</b></div>
+      <div>Page prepared by <b>soomar-kdt</b> <span class="muted appver"></span></div>
       <div>Any query? <b>Contact us:</b> <a href="mailto:soomar@ymail.com?subject=Mess%20Management%20Query">soomar@ymail.com</a></div>
     </div>
   </div>
@@ -320,6 +320,7 @@
         <div><h2>Dashboard</h2><p>Mahine ka khulasa ek nazar mein</p></div>
         <div><input type="month" id="dashMonth" onchange="loadDashboard()"></div>
       </div>
+      <div id="handoverDash"></div>
       <div id="dashBody"></div>
     </section>
 
@@ -623,6 +624,11 @@
         <p class="muted" style="margin:0 0 10px">Agar mess do secretary milkar chalate hain to yahan dusre secretary ko request bhejein. Wo apne account mein Accept karein to dono ki entries aur attendance aik hi hisab mein chalengi, aur har entry par likha hoga ke kis ne ki.</p>
         <div id="partnerBody"><div class="empty">Load ho raha he...</div></div>
       </div>
+      <div class="card" id="handoverCard">
+        <h3>Mess Handover (mess kisi aur ko dena)</h3>
+        <p class="muted" style="margin:0 0 10px">Mess kisi aur secretary ko dena ho to yahan request bhejein. Accept hone par sirf ye unke paas jata he: baqi cash, bacha hua saman (stock), pending claim aur (chahein to) members ke balance. Aap ka purana khaata aur record aap ke paas hi rehta he, kuch delete nahi hota. Naye mahine se naya secretary apni entries karta he. Wo chahein to baad mein apne sath partner bhi shamil kar sakte hain.</p>
+        <div id="handoverBody"><div class="empty">Load ho raha he...</div></div>
+      </div>
       <div class="admin-only hidden">
         <div class="card" id="reqCard">
           <h3>Signup Requests (approval ke liye)</h3>
@@ -655,7 +661,7 @@
       </div>
     </section>
     <footer class="site-foot">
-      <div>Page prepared by <b>soomar-kdt</b></div>
+      <div>Page prepared by <b>soomar-kdt</b> <span class="muted appver"></span></div>
       <div>Any query? <b>Contact us:</b> <a href="mailto:soomar@ymail.com?subject=Mess%20Management%20Query">soomar@ymail.com</a></div>
     </footer>
   </main>
@@ -1157,6 +1163,7 @@
 
   /* ============ Dashboard ============ */
   async function loadDashboard() {
+    loadHandoverDash();
     const body = $('dashBody');
     body.innerHTML = '<div class="empty">Load ho raha he...</div>';
     try {
@@ -1435,7 +1442,34 @@
   /* ---- Android APK: file ko phone ke share menu se save/share karna ---- */
   const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
   // APK mein bahar ke link (WhatsApp) phone ki app mein khulte hain
-  function openExt(url) { if (NATIVE) { window.location.href = url; } else { window.open(url, '_blank'); } }
+  async function openExt(url) {
+    if (NATIVE) {
+      try { await Capacitor.registerPlugin('AppLauncher').openUrl({ url: url }); return; } catch (e) {}
+      try { window.open(url, '_system'); return; } catch (e) {}
+      window.location.href = url;
+    } else { window.open(url, '_blank'); }
+  }
+  async function nativeWrite(blob, name) {
+    const FS = Capacitor.registerPlugin('Filesystem');
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+    return FS.writeFile({ path: name, data: data, directory: 'CACHE' });
+  }
+  // File ko phone ke viewer (PDF reader / Gallery) mein kholna; viewer na ho to share menu
+  async function nativeOpen(blob, name, mime, text) {
+    try {
+      const w = await nativeWrite(blob, name);
+      await Capacitor.registerPlugin('FileOpener').open({ filePath: decodeURIComponent(String(w.uri).replace('file://', '')), contentType: mime, openWithDefault: true });
+    } catch (e) {
+      if (/cancel/i.test(String(e && (e.message || e)))) return;
+      toast('Viewer nahi khula, share menu khol raha hun.', 'err');
+      await nativeShare(blob, name, text);
+    }
+  }
+  // Pehli baar app khulne par zaroori ijazat (file save/share) maang lein
+  async function askNativePermissions() {
+    if (!NATIVE) return;
+    try { const FS = Capacitor.registerPlugin('Filesystem'); const c = await FS.checkPermissions(); if (c && c.publicStorage !== 'granted') await FS.requestPermissions(); } catch (e) {}
+  }
   async function nativeShare(blob, name, text) {
     try {
       const FS = Capacitor.registerPlugin('Filesystem'), SH = Capacitor.registerPlugin('Share');
@@ -1468,7 +1502,7 @@
   }
   function openPdf() {
     if (!curImg || !curImg.pdfBlob) return;
-    if (NATIVE) { nativeShare(curImg.pdfBlob, curImg.pdfName, curImg.caption); return; }
+    if (NATIVE) { nativeOpen(curImg.pdfBlob, curImg.pdfName, 'application/pdf', curImg.caption); return; }
     const u = URL.createObjectURL(curImg.pdfBlob);
     const w = window.open(u, '_blank');
     if (!w) { downloadPdf(); toast('PDF save ho gayi, usay khol kar print karein.'); }
@@ -1832,7 +1866,7 @@
 
   /* ============ Users ============ */
   async function loadUsersPage() {
-    loadPartner();
+    loadPartner(); loadHandover();
     if (state.role !== 'Admin') return;
     loadOverview();
     loadRequests();
@@ -1946,6 +1980,80 @@
   async function partnerChanged() {
     const s = await api('getSession', state.token);
     await startApp(s); navigate('users');
+  }
+
+
+  /* ============ Mess Handover ============ */
+  function hoSummary(x) {
+    if (!x) return '';
+    const items = (x.items || []).map(i => esc(i.name) + ' ' + i.qty + ' ' + esc(i.unit)).join(', ') || 'koi nahi';
+    const v = (x.vouchers || []).map(i => esc(i.claimant) + ' (' + esc(i.month) + ') Rs. ' + fmt(i.pending)).join(', ') || 'koi nahi';
+    return `Baqi cash: <b>Rs. ${fmt(x.cash)}</b><br>Pending claim: <b>Rs. ${fmt(x.claimPending)}</b> - ${v}<br>Bacha saman: ${items}${x.itemsValue ? ' (Rs. ' + fmt(x.itemsValue) + ')' : ''}`;
+  }
+  async function loadHandover() {
+    const box = $('handoverBody'); if (!box) return;
+    try {
+      const s = await authApi('getHandoverStatus');
+      let h = '';
+      s.incoming.forEach(r => {
+        h += `<div class="sb warn" style="padding:12px 14px;border-radius:10px;margin-bottom:8px">
+          <div><b>${esc(r.from)}</b> mess aap ko handover karna chahte hain (${esc(r.month)} se). Accept karne par ye aap ke paas aa jaega:</div>
+          <div style="margin:8px 0">${hoSummary(r.preview)}</div>
+          <button class="btn sm" onclick="run(this, () => respondHandoverUi('${esc(r.id)}', true))">Accept</button>
+          <button class="btn ghost sm" onclick="run(this, () => respondHandoverUi('${esc(r.id)}', false))">Reject</button></div>`;
+      });
+      if (s.outgoing) {
+        h += `<div class="sb info" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:10px;margin-bottom:8px">
+          <span><b>${esc(s.outgoing.to)}</b> ke Accept karne ka intezar he (${esc(s.outgoing.month)} se).</span>
+          <button class="btn ghost sm" onclick="run(this, cancelHandoverUi)">Request Wapas Lein</button></div>`;
+      }
+      if (s.canHandover) {
+        const d = new Date(); const cm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        h += `<div class="notice info" style="margin-bottom:10px"><b>Abhi ye handover hoga:</b><br>${hoSummary(s.preview)}</div>
+          <div class="row"><div><label>Naye secretary ka user naam</label><input type="text" id="hoName" placeholder="Unka login naam"></div>
+          <div><label>Kis mahine se unka</label><input type="month" id="hoMonth" value="${cm}"></div></div>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="hoMembers" checked style="width:auto"> Members bhi unhein dein (naam, Emp No aur balance ke sath)</label>
+          <button class="btn" style="margin-top:12px" onclick="run(this, sendHandover)">Handover Request Bhejein</button>`;
+      }
+      if (s.done.length) h += '<div class="muted" style="margin-top:12px">Pichhli handovers: ' + s.done.map(x => `${esc(x.from)} → ${esc(x.to)} (${esc(x.month)})`).join(' | ') + '</div>';
+      box.innerHTML = h || '<div class="empty">Koi request nahi.</div>';
+    } catch (e) { box.innerHTML = '<div class="empty">' + esc(cleanErr(e)) + '</div>'; }
+  }
+  async function loadHandoverDash() {
+    const box = $('handoverDash'); if (!box) return;
+    try {
+      const s = await authApi('getHandoverStatus');
+      box.innerHTML = s.done.map(x => {
+        const mine = x.from === state.name;
+        const d = x.detail || {};
+        return `<div class="card" style="margin-bottom:14px;border-left:5px solid ${mine ? '#f59e0b' : '#10b981'}">
+          <h3>${mine ? 'Mess handover kiya: ' + esc(x.to) + ' ko' : 'Mess handover mila: ' + esc(x.from) + ' se'} <span class="muted" style="font-weight:400">(${esc(x.month)} se)</span></h3>
+          <div>${hoSummary(d)}${d.members ? '<br>Members copy hue: ' + d.members : ''}</div></div>`;
+      }).join('');
+    } catch (e) { box.innerHTML = ''; }
+  }
+  async function sendHandover() {
+    const n = $('hoName').value.trim(), m = $('hoMonth').value;
+    if (!n) throw new Error('Naye secretary ka user naam likhein.');
+    if (!m) throw new Error('Mahina select karein.');
+    const pin = await modal({ title: 'Mess handover', text: n + ' ko mess dene ke liye apna PIN likhein.', input: 'password', okLabel: 'Request Bhejein' });
+    if (!pin) return;
+    toast(await authApi('requestHandover', { name: n, month: m, pin: pin, copyMembers: $('hoMembers').checked }));
+    loadHandover();
+  }
+  async function cancelHandoverUi() {
+    const s = await authApi('getHandoverStatus');
+    if (s.outgoing) toast(await authApi('cancelHandover', { id: s.outgoing.id }));
+    loadHandover();
+  }
+  async function respondHandoverUi(id, accept) {
+    let pin;
+    if (accept) {
+      pin = await modal({ title: 'Mess accept karein?', text: 'Cash, saman aur pending claim aap ke naam ho jaenge. Tasdeeq ke liye apna PIN likhein.', input: 'password', okLabel: 'Accept' });
+      if (!pin) return;
+    }
+    toast(await authApi('respondHandover', { id: id, accept: !!accept, pin: pin }));
+    if (accept) { const ss = await api('getSession', state.token); await startApp(ss); navigate('dashboard'); } else loadHandover();
   }
 
   async function changePin() {
@@ -2311,7 +2419,7 @@
 
   function downloadBillImage() {
     if (!curImg) return;
-    if (NATIVE) { nativeShare(curImg.blob, curImg.filename, curImg.caption); return; }
+    if (NATIVE) { nativeOpen(curImg.blob, curImg.filename, curImg.blob.type || 'image/png', curImg.caption); return; }
     const a = document.createElement('a');
     a.href = curImg.url; a.download = curImg.filename;
     document.body.appendChild(a); a.click(); a.remove();
@@ -2473,7 +2581,29 @@ _Mess Secretary_`);
     if (!boot && !lsGet('mess_boot', null)) { toast('Server se rabta nahi ho saka. Page dobara kholein.', 'err'); return; }
     if (boot.needsAdmin) { $('loginForm').classList.add('hidden'); $('firstAdminForm').classList.remove('hidden'); }
   })();
-  if (OFFLINE_OK && !window.Capacitor && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  const APP_VERSION = '2026-12-12-3';
+  // Naya index.html GitHub par aate hi app mein "Update" ka button aa jata he
+  async function checkAppUpdate() {
+    if (!OFFLINE_OK || !/^https?:/.test(location.protocol) || !navigator.onLine) return;
+    try {
+      const r = await fetch(location.pathname.replace(/[^/]*$/, '') + 'index.html?v=' + Date.now(), { cache: 'no-store' });
+      const m = (await r.text()).match(/const APP_VERSION = '([^']+)'/);
+      if (m && m[1] !== APP_VERSION && !$('updBar')) {
+        const b = document.createElement('div'); b.id = 'updBar';
+        b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#0f766e;color:#fff;padding:12px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 6px 24px rgba(0,0,0,.3)';
+        b.innerHTML = '<span>Nayi update aa gayi he.</span><button class="btn sm" style="background:#fff;color:#0f766e">Abhi Update Karein</button>';
+        b.querySelector('button').onclick = async () => {
+          try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); const rg = await navigator.serviceWorker.getRegistrations(); await Promise.all(rg.map(x => x.update())); } catch (e) {}
+          location.reload();
+        };
+        document.body.appendChild(b);
+      }
+    } catch (e) {}
+  }
+  if (OFFLINE_OK) { setTimeout(checkAppUpdate, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); }); setInterval(checkAppUpdate, 15 * 60 * 1000); }
+  askNativePermissions();
+  document.querySelectorAll('.appver').forEach(e => { e.textContent = '(v' + APP_VERSION + ')'; });
+  if (OFFLINE_OK && !/^(localhost|127\.)/.test(location.hostname) && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 </script>
