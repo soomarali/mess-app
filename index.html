@@ -630,6 +630,7 @@
         <div id="handoverBody"><div class="empty">Load ho raha he...</div></div>
       </div>
       <div class="admin-only hidden">
+        <div class="card" id="mreqCard"><h3>Member hatane ki requests</h3><div id="mreqList"></div></div>
         <div class="card" id="reqCard">
           <h3>Signup Requests (approval ke liye)</h3>
           <div id="reqList"></div>
@@ -1027,6 +1028,27 @@
       refreshCurrent();
     } catch (e) { toast(cleanErr(e), 'err'); btn.disabled = false; }
   });
+
+  async function loadMemberReqs() {
+    const el = $('mreqList'); if (!el) return;
+    try {
+      const rows = await authApi('listMemberRequests');
+      el.innerHTML = rows.length ? rows.map(r => `<div class="sb warn" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-radius:10px;margin-bottom:8px">
+        <span><b>${esc(r.by)}</b> (mess: ${esc(r.owner)}) member <b>${esc(r.memberName)}</b> ko hatana chahte hain. ${r.type === 'Temporary' ? '' : 'Balance: Rs. ' + fmt(r.balance) + '.'}</span>
+        <span><button class="btn sm" onclick="run(this, () => decideMemberReq('${esc(r.id)}', true))">Manzoor</button>
+        <button class="btn ghost sm" onclick="run(this, () => decideMemberReq('${esc(r.id)}', false))">Reject</button></span></div>`).join('') : '<div class="empty">Koi request nahi.</div>';
+    } catch (e) { el.innerHTML = `<div class="notice bad">${esc(cleanErr(e))}</div>`; }
+  }
+  async function decideMemberReq(id, approve) {
+    let pin, perm = false;
+    if (approve) {
+      pin = await modal({ title: 'Member hatane ki manzoori', text: 'Tasdeeq ke liye apna (Admin) PIN likhein.', input: 'password', okLabel: 'Manzoor' });
+      if (!pin) return;
+      perm = await modal({ title: 'Record bhi mita dein?', text: '"Haan" par member ki advance aur attendance ka record bhi hamesha ke liye delete ho jaega. "Cancel" par sirf list se hatega, record mehfooz.', okLabel: 'Haan, sab mita do', danger: true });
+    }
+    toast(await authApi('decideMemberRemoval', { id: id, approve: !!approve, pin: pin, permanent: !!perm }));
+    loadMemberReqs();
+  }
 
   async function loadAudit() {
     const el = $('auditList'); if (!el) return;
@@ -1795,7 +1817,10 @@
             <td><input type="tel" id="ph-${esc(m.id)}" value="${esc(m.phone)}" placeholder="03001234567" style="min-width:150px"></td>
             <td><input type="text" id="em-${esc(m.id)}" value="${esc(m.empNo)}" placeholder="e.g. 2950" maxlength="20" style="min-width:90px;width:110px"></td>
             <td>${m.type === 'Temporary' ? `<input type="text" id="ds-${esc(m.id)}" value="${esc(m.designation)}" placeholder="Designation" maxlength="40" style="min-width:120px">` : '<span class="muted">&mdash;</span>'}</td>
-            <td class="act"><button class="btn ghost sm btn-write" data-act="phone" data-id="${esc(m.id)}">Save</button></td></tr>`;
+            <td class="act"><button class="btn ghost sm btn-write" data-act="phone" data-id="${esc(m.id)}">Save</button>
+              <button class="btn ghost sm" data-act="mrename" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Rename</button>
+              ${state.role === 'Admin' ? `<button class="btn ghost sm" data-act="medit" data-id="${esc(m.id)}" data-name="${esc(m.name)}" data-phone="${esc(m.phone)}" data-emp="${esc(m.empNo)}" data-desig="${esc(m.designation)}" data-bal="${m.advance}" data-type="${esc(m.type)}">Admin Edit</button>` : ''}
+              ${m.removalPending ? '<span class="badge warn">Hatane ki request admin ke paas</span>' : `<button class="btn danger sm" data-act="mremove" data-id="${esc(m.id)}" data-name="${esc(m.name)}">${state.role === 'Admin' ? 'Remove' : 'Remove (Admin se)'}</button>`}</td></tr>`;
         });
         $('memList').innerHTML = lh + '</tbody></table></div>';
       }
@@ -1870,7 +1895,7 @@
     if (state.role !== 'Admin') return;
     loadOverview();
     loadRequests();
-    loadAudit();
+    loadAudit(); loadMemberReqs();
     const el = $('userList');
     try {
       const users = await authApi('listUsers');
@@ -1914,6 +1939,25 @@
         await partnerChanged();
       } else if (b.dataset.act === 'phone') {
         toast(await authApi('updateMemberPhone', { memberId: b.dataset.id, phone: $('ph-' + b.dataset.id).value, empNo: $('em-' + b.dataset.id).value, designation: $('ds-' + b.dataset.id) ? $('ds-' + b.dataset.id).value : undefined }));
+      } else if (b.dataset.act === 'mrename') {
+        const nn = await modal({ title: b.dataset.name + ' ka naam badlein', text: 'Member ka naya naam likhein. Purani entries mein bhi naya naam dikhega.', input: 'text', value: b.dataset.name, okLabel: 'Naam Badlein' });
+        if (nn === null || !String(nn).trim()) return;
+        toast(await authApi('renameMember', { memberId: b.dataset.id, newName: String(nn).trim() }));
+        loadMembersPage();
+      } else if (b.dataset.act === 'medit') {
+        const defs = [['name', 'Naam', 'text'], ['phone', 'Phone', 'text'], ['empNo', 'Emp / Reg No', 'text']];
+        if (b.dataset.type === 'Temporary') defs.push(['designation', 'Designation', 'text']); else defs.push(['balance', 'Balance (Rs.)', 'number']);
+        const vals = await editDialog('Member edit (Admin)', defs, { name: b.dataset.name, phone: b.dataset.phone, empNo: b.dataset.emp, designation: b.dataset.desig, balance: b.dataset.bal });
+        if (!vals) return;
+        toast(await authApi('editMember', Object.assign({ memberId: b.dataset.id }, vals)));
+        loadMembersPage();
+      } else if (b.dataset.act === 'mremove') {
+        const pin = await modal({ title: b.dataset.name + ' ko hatayen?', text: state.role === 'Admin' ? 'Member list se hat jaega, purani entries aur bills mehfooz rahenge. Tasdeeq ke liye apna PIN likhein.' : 'Ye request Admin ko jaegi. Admin manzoor karega tab member hatega. Apna PIN likhein.', input: 'password', okLabel: state.role === 'Admin' ? 'Remove' : 'Request Bhejein', danger: true });
+        if (!pin) return;
+        let perm = false;
+        if (state.role === 'Admin') perm = await modal({ title: 'Record bhi mita dein?', text: 'Admin ikhtiyar: "Haan" par is member ki advance aur attendance ka record bhi hamesha ke liye delete ho jaega. "Cancel" par sirf list se hatega.', okLabel: 'Haan, sab mita do', danger: true });
+        toast(await authApi('removeMember', { memberId: b.dataset.id, pin: pin, permanent: !!perm }));
+        loadMembersPage();
       } else if (b.dataset.act === 'rename') {
         const nn = await modal({ title: name + ' ka naam badlein', text: 'Naya login naam likhein. User ka data wesa hi rahega, bas unhein naye naam se login karna hoga.', input: 'text', value: name, okLabel: 'Naam Badlein' });
         if (nn === null || !String(nn).trim()) return;
@@ -2581,7 +2625,7 @@ _Mess Secretary_`);
     if (!boot && !lsGet('mess_boot', null)) { toast('Server se rabta nahi ho saka. Page dobara kholein.', 'err'); return; }
     if (boot.needsAdmin) { $('loginForm').classList.add('hidden'); $('firstAdminForm').classList.remove('hidden'); }
   })();
-  const APP_VERSION = '2026-12-12-3';
+  const APP_VERSION = '2026-12-12-5';
   // Naya index.html GitHub par aate hi app mein "Update" ka button aa jata he
   async function checkAppUpdate() {
     if (!OFFLINE_OK || !/^https?:/.test(location.protocol) || !navigator.onLine) return;
