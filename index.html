@@ -1255,6 +1255,23 @@
   }
 
   /* ============ Dashboard ============ */
+  function renderClaimCard() {
+    const box = $('dashClaimCard'); if (!box || !state.dashGuest) return;
+    const g0 = state.dashGuest, prev = state.claimView === 'prev';
+    const g = prev ? g0.prev : g0, mLabel = prev ? g0.prevMonth : state.dashMonth;
+    const gItems = [{ label: 'Mil chuka', value: g.receivedAmount, color: '#16a34a' }, { label: 'Baqi (pending)', value: Math.max(g.pendingAmount, 0), color: '#f59e0b' }];
+    const tab = (k, t) => '<button class="btn sm ' + ((state.claimView === k) ? '' : 'ghost') + '" onclick="setClaimView(\'' + k + '\')">' + t + '</button>';
+    box.innerHTML = `<h3>Company Guest Claim</h3>
+      <div style="display:flex;gap:8px;margin:6px 0 10px;flex-wrap:wrap">${tab('cur', 'Is mahine (' + esc(state.dashMonth) + ')')}${tab('prev', 'Pichla mahina (' + esc(g0.prevMonth) + ')')}</div>
+      ${donut(gItems, 'Rs. ' + kfmt(g.pendingAmount), 'baqi')}${g.totalAmount > 0 ? legend(gItems) : '<div class="muted">' + esc(mLabel) + ' mein koi company guest nahi.</div>'}
+      <div class="muted" style="margin-top:8px">Kul guest din: <b>${fmt(g.totalDays)}</b> &middot; claim ho chuke: <b>${fmt(g.receivedDays)}</b> &middot; baqi: <b>${fmt(g.pendingDays)}</b></div>
+      <div class="muted" style="margin-top:6px">Kul claim Rs. <b>${fmt(g.totalAmount)}</b> &middot; mil chuka Rs. <b>${fmt(g.receivedAmount)}</b> &middot; baqi Rs. <b>${fmt(Math.max(g.pendingAmount, 0))}</b></div>
+      <div class="muted" style="margin-top:6px">Is mahine company se mili raqam (date ke hisab se): <b>Rs. ${fmt(g0.receivedDatedThisMonth || 0)}</b></div>
+      <div class="muted" style="margin-top:2px">Sab vouchers ka kul baqi (kisi bhi mahine ka): <b style="color:${(g0.pendingAllVouchers || 0) > 0.5 ? '#b45309' : '#166534'}">Rs. ${fmt(g0.pendingAllVouchers || 0)}</b>${g0.pendingVoucherCount ? ' (' + g0.pendingVoucherCount + ' voucher)' : ''}</div>
+      <button class="btn ghost sm" style="margin-top:10px" onclick="navigate('claim')">Claim Page Kholein</button>`;
+  }
+  function setClaimView(k) { state.claimView = k; renderClaimCard(); }
+
   async function loadDashboard() {
     loadHandoverDash();
     const body = $('dashBody');
@@ -1323,17 +1340,15 @@
       const cats = d.categories.map((x, i) => ({ label: x.label, value: x.value, color: PAL[i % PAL.length] }));
       h += `<div class="card"><h3>Kharcha ki Qismein</h3>${donut(cats, 'Rs. ' + kfmt(spendTot), 'kharcha')}${cats.length ? legend(cats) : ''}</div>`;
 
-      const gItems = [{ label: 'Mil chuka', value: g.receivedAmount, color: '#16a34a' }, { label: 'Baqi (pending)', value: Math.max(g.pendingAmount, 0), color: '#f59e0b' }];
-      h += `<div class="card"><h3>Company Guest Claim (is mahine ka)</h3>${donut(gItems, 'Rs. ' + kfmt(g.pendingAmount), 'baqi')}${g.totalAmount > 0 ? legend(gItems) : ''}
-        <div class="muted" style="margin-top:8px">Kul guest din: <b>${fmt(g.totalDays)}</b> &middot; claim ho chuke: <b>${fmt(g.receivedDays)}</b> &middot; baqi: <b>${fmt(g.pendingDays)}</b></div>
-        <button class="btn ghost sm" style="margin-top:10px" onclick="navigate('claim')">Claim Page Kholein</button></div>`;
-
+      h += '<div class="card" id="dashClaimCard"></div>';
+      state.dashGuest = g; state.dashMonth = d.month; state.claimView = 'cur';
       h += `<div class="card"><h3>Roz ki Hazri (present members)</h3>${barChart(d.daily.present, '#7c3aed', '')}</div>`;
 
-      const avail = c.cashIn + c.claimIn;
+      const avail = c.cashIn + (c.advIn || 0) + c.claimIn;
       const used = c.spent + c.cashOut;
       h += `<div class="card"><h3>Cash ka Hisab (sab ab tak)</h3>${hbars([
         { label: 'Cash mila', value: c.cashIn, color: '#16a34a', text: 'Rs. ' + fmt(c.cashIn) },
+        { label: 'Members ki advance', value: c.advIn || 0, color: '#0ea5e9', text: 'Rs. ' + fmt(c.advIn || 0) },
         { label: 'Claim se mila', value: c.claimIn, color: '#2563eb', text: 'Rs. ' + fmt(c.claimIn) },
         { label: 'Kharch hua', value: used, color: '#dc2626', text: 'Rs. ' + fmt(used) },
         { label: 'Bacha', value: Math.max(c.remaining, 0), color: c.remaining >= 0 ? '#0f766e' : '#dc2626', text: 'Rs. ' + fmt(c.remaining) }
@@ -1362,7 +1377,7 @@
         if (due) h += `<p class="muted" style="margin-top:10px">${due} member(s) ka advance bill se kam he, un se mazeed advance lene hain.</p>`;
       }
       h += '</div>';
-      body.innerHTML = h;
+      body.innerHTML = h; renderClaimCard();
     } catch (e) { body.innerHTML = `<div class="notice bad">${esc(cleanErr(e))}</div>`; }
   }
 
@@ -1783,13 +1798,13 @@
         box.innerHTML = '<div class="notice warn">Koi Permanent Member nahi mila. Pehle "Members" page par add karein.</div>';
         return;
       }
-      let h = '<div class="table-wrap"><table class="att-table"><thead><tr><th>Member</th><th>Attendance</th><th>Company Paid (-)<div class="muted" style="font-weight:400">Haan = mess mein absent, company guest claim mein</div></th></tr></thead><tbody>';
+      let h = '<div class="table-wrap"><table class="att-table"><thead><tr><th>Member</th><th>Mess mein Hazri<div class="muted" style="font-weight:400">Apni present = company mein absent</div></th><th>Company Paid (-)<div class="muted" style="font-weight:400">Haan = mess mein khud absent, company claim mein</div></th></tr></thead><tbody>';
       perm.forEach(m => {
         const s = saved.rows[m.id] || { present: 1, comp: 0 };
         h += `<tr class="att-row" data-id="${esc(m.id)}" data-name="${encodeURIComponent(m.name)}">
           <td><b>${esc(m.name)}</b> ${m.empNo ? '<span class="muted">(' + esc(m.empNo) + ')</span>' : ''}</td>
-          <td><select class="att-present"><option value="1" ${s.present === 1 ? 'selected' : ''}>Present (1)</option><option value="0" ${s.present === 0 ? 'selected' : ''}>Absent (0)</option></select></td>
-          <td><select class="att-comp" onchange="if(this.value==='1')this.closest('tr').querySelector('.att-present').value='1'"><option value="0" ${s.comp === 0 ? 'selected' : ''}>No (0)</option><option value="1" ${s.comp === 1 ? 'selected' : ''}>Yes - Minus (1)</option></select></td></tr>`;
+          <td><select class="att-present" onchange="if(this.value==='1')this.closest('tr').querySelector('.att-comp').value='0'"><option value="1" ${s.present === 1 && s.comp !== 1 ? 'selected' : ''}>Present (1)</option><option value="0" ${s.present === 0 || s.comp === 1 ? 'selected' : ''}>Absent (0)</option></select></td>
+          <td><select class="att-comp" onchange="if(this.value==='1')this.closest('tr').querySelector('.att-present').value='0'"><option value="0" ${s.comp !== 1 ? 'selected' : ''}>No (0)</option><option value="1" ${s.comp === 1 ? 'selected' : ''}>Yes - Minus (1)</option></select></td></tr>`;
       });
       if (temps.length) {
         h += '<tr><td colspan="3" style="background:#fff7ed;color:#9a3412;font-weight:600">Temporary Guests: present lagate hi un ka company guest claim ban jata he (har din Rs. ' + fmt(rateNow) + ')</td></tr>';
@@ -1807,8 +1822,8 @@
       }
     } catch (e) { box.innerHTML = `<div class="notice bad">${esc(cleanErr(e))}</div>`; }
   }
-  const setAllPresent = v => document.querySelectorAll('.att-row:not([data-temp]) .att-present').forEach(s => s.value = v);
-  const resetAllCompanyPaid = () => document.querySelectorAll('.att-row:not([data-temp]) .att-comp').forEach(s => s.value = '0');
+  const setAllPresent = v => document.querySelectorAll('.att-row:not([data-temp])').forEach(r => { r.querySelector('.att-present').value = v; if (String(v) === '1') r.querySelector('.att-comp').value = '0'; });
+  const resetAllCompanyPaid = () => document.querySelectorAll('.att-row:not([data-temp])').forEach(r => { const c = r.querySelector('.att-comp'); if (c.value === '1') { c.value = '0'; r.querySelector('.att-present').value = '1'; } });
 
   async function saveBulkAttendance() {
     const date = $('attDate').value;
@@ -1818,7 +1833,7 @@
     const records = [];
     rows.forEach(r => records.push({
       memberId: r.dataset.id, memberName: decodeURIComponent(r.dataset.name),
-      present: r.querySelector('.att-present').value, companyPaid: r.querySelector('.att-comp').value
+      present: r.querySelector('.att-comp').value === '1' ? '1' : r.querySelector('.att-present').value, companyPaid: r.querySelector('.att-comp').value
     }));
     toast(await authApi('saveBulkAttendance', { date: date, records: records }));
     loadAttendance();
@@ -3131,7 +3146,7 @@ _Mess Secretary_`);
     if (!boot && !lsGet('mess_boot', null)) { toast('Server se rabta nahi ho saka. Page dobara kholein.', 'err'); return; }
     if (boot.needsAdmin) { $('loginForm').classList.add('hidden'); $('firstAdminForm').classList.remove('hidden'); }
   })();
-  const APP_VERSION = '2026-12-15-1';
+  const APP_VERSION = '2026-12-21-2';
   // Naya index.html GitHub par aate hi app mein "Update" ka button aa jata he
   async function checkAppUpdate() {
     if (!OFFLINE_OK || !/^https?:/.test(location.protocol) || !navigator.onLine) return;
